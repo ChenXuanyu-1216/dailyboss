@@ -164,10 +164,74 @@ const vendingBoss: ArenaFightDefinition = {
   },
 };
 
+/**
+ * Hard mode's boss (iteration 7): the same machine, built to be beaten with every technique.
+ * Shorter warnings, wider armour and a faster turn leave fewer openings on its body; it runs
+ * maintenance in every stage and heals more, so the plug and the weak point carry the fight; and
+ * the hop and rattle warnings are short enough that walking out is rarely in time: dash.
+ */
+const vendingBossHard: ArenaFightDefinition = {
+  ...vendingBoss,
+  id: 'vending-boss-hard',
+  maxHp: 80,
+  armorDeg: 85,
+  stages: [
+    {
+      title: '第一形态：吞币',
+      atHp: 80,
+      gapMs: 480,
+      turnDegPerS: 185,
+      cycle: [
+        { kind: 'maintenance', chargeMs: 7500, heal: 3 },
+        { kind: 'coins', telegraphMs: 700, range: 9, halfAngleDeg: 20, fanDeg: [-28, 28] },
+        { kind: 'hop', telegraphMs: 880, radius: 1.7 },
+        { kind: 'rattle', telegraphMs: 880, radius: 2.7 },
+        { kind: 'topple', telegraphMs: 820, length: 6.5, width: 2.4, downMs: 2000 },
+      ],
+    },
+    {
+      title: '第二形态：摇晃',
+      atHp: 54,
+      gapMs: 440,
+      turnDegPerS: 200,
+      cycle: [
+        { kind: 'maintenance', chargeMs: 7000, heal: 4 },
+        { kind: 'coins', telegraphMs: 820, range: 9, halfAngleDeg: 14, fanDeg: [-42, 0, 42] },
+        { kind: 'soda', telegraphMs: 800, activeMs: 1600, radius: 1.3, count: 4 },
+        { kind: 'hop', telegraphMs: 850, radius: 1.7 },
+        { kind: 'rattle', telegraphMs: 850, radius: 2.7 },
+        { kind: 'topple', telegraphMs: 800, length: 7, width: 2.4, downMs: 1800 },
+      ],
+    },
+    {
+      title: '最终形态：最后一瓶',
+      atHp: 27,
+      gapMs: 400,
+      turnDegPerS: 215,
+      cycle: [
+        { kind: 'maintenance', chargeMs: 6500, heal: 5 },
+        { kind: 'wait', ms: 600 },
+        { kind: 'coins', telegraphMs: 820, range: 9.5, halfAngleDeg: 14, fanDeg: [-42, 0, 42] },
+        { kind: 'hop', telegraphMs: 820, radius: 1.8 },
+        { kind: 'rattle', telegraphMs: 820, radius: 2.7 },
+        { kind: 'topple', telegraphMs: 780, length: 7, width: 2.4, downMs: 1700 },
+        { kind: 'soda', telegraphMs: 720, activeMs: 1600, radius: 1.3, count: 4 },
+        { kind: 'hop', telegraphMs: 820, radius: 1.8 },
+      ],
+    },
+  ],
+  copy: {
+    ...vendingBoss.copy,
+    briefing:
+      '困难模式：预警更短，正面装甲更宽、转身更快；每个形态都会系统维护、回血更多——一定要拔电源，砸倒地时的饮料。跳砸和摇晃来不及走开，就冲刺。',
+  },
+};
+
 export const ARENA_FIGHTS: Readonly<Record<string, ArenaFightDefinition>> = {
   [vendingPay.id]: vendingPay,
   [vendingChange.id]: vendingChange,
   [vendingBoss.id]: vendingBoss,
+  [vendingBossHard.id]: vendingBossHard,
 };
 
 export const ARENA_FIGHT_IDS: readonly string[] = Object.keys(ARENA_FIGHTS);

@@ -67,6 +67,15 @@ describe('shareText', () => {
       url: URL_,
     });
     expect(practice.split('\n')[0]).toBe('DailyBoss 人生副本 · 地狱打印机（练习）');
+    const hard = shareText({
+      levelTitle: '地狱打印机',
+      outcome: 'perfect',
+      endingTitle: '打印成功',
+      run: { mode: 'boss', timeMs: 50_000, hits: 0, assist: false, hard: true },
+      patienceSpent: 0,
+      url: URL_,
+    });
+    expect(hard.split('\n')[0]).toBe('DailyBoss 人生副本 · 地狱打印机（困难）（练习）');
     const menu = shareText({ levelTitle: '旧关卡', outcome: 'normal', endingTitle: '好了', patienceSpent: 2, url: URL_ });
     expect(menu).toContain('消耗耐心 2');
   });

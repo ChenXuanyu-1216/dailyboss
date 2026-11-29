@@ -444,6 +444,13 @@
   color: #14161f;
 }
 
+/* Hard mode on: the boss's red, so it reads as a warning rather than a setting. */
+.title .title__hard[aria-pressed='true'] {
+  background: var(--c-danger);
+  border-color: var(--c-danger-strong);
+  color: #fff;
+}
+
 .title__best {
   color: #ffd27a;
   font-family: var(--font-mono);

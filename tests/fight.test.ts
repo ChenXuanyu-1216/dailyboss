@@ -352,6 +352,30 @@ describe('mastery: precise defence and heavy pulls (iteration 5)', () => {
     expect(blocked.s.blocking).toBe(true);
   });
 
+  it('an extra counter (hard mode) leaves the next jam in place: one more opening per round', () => {
+    const def = mastery([PAPER, JAM, WAIT], { counter: { ...COUNTER, extra: true } });
+    const atSpawn = run(def, createFight(def, 1), 300).s;
+    const waited = run(def, atSpawn, atSpawn.papers[0]!.impactAt - atSpawn.t - 100).s;
+    const countered = run(def, waited, 3000, { commands: ['left'] });
+    expect(countered.types).toContain('perfect');
+    // The counter and then the jam both open (and retract, unpulled): the jam waits for the
+    // counter to close rather than replacing it.
+    expect(countered.types.filter((t) => t === 'window-missed')).toHaveLength(2);
+    expect(countered.s.jamCredit).toBe(0);
+  });
+
+  it('a paper move with thenMs lets the next move start while its sheets are in the air', () => {
+    const def = testFight([{ ...PAPER, thenMs: 200 }, { ...TONER, telegraphMs: 800 }, WAIT]);
+    const s = run(def, createFight(def, 1), 450).s;
+    expect(s.papers).toHaveLength(1);
+    expect(s.toner).not.toBeNull();
+    // The toner warning starts before the sheet lands, and sprays after it.
+    expect(s.toner!.warnAt).toBeLessThan(s.papers[0]!.impactAt);
+    expect(s.toner!.activeAt).toBeGreaterThan(s.papers[0]!.impactAt);
+    const plain = testFight([PAPER, { ...TONER, telegraphMs: 800 }, WAIT]);
+    expect(run(plain, createFight(plain, 1), 450).s.toner).toBeNull();
+  });
+
   it('fights without the mastery options keep instant pulls and give no counters', () => {
     const def = testFight([PAPER, JAM, WAIT]);
     const atSpawn = run(def, createFight(def, 1), 300).s;
@@ -412,7 +436,7 @@ describe('balance (scripted players, 20 seeds each)', () => {
   }
 
   it('holding block and mashing pull never wins the queue fight or the boss', () => {
-    for (const id of ['printer-queue', 'printer-boss']) {
+    for (const id of ['printer-queue', 'printer-boss', 'printer-boss-hard']) {
       for (const seed of seeds) {
         const r = runFight(FIGHTS[id]!, seed, turtlePolicy, { maxMs: 180_000, maxHits: PATIENCE });
         expect(r.won, `${id} seed ${seed}`).toBe(false);
@@ -497,5 +521,68 @@ describe('balance (scripted players, 20 seeds each)', () => {
     const r = runFight(FIGHTS['printer-boss']!, 1, skilledPolicy(250));
     expect(r.t).toBeGreaterThan(45_000);
     expect(r.t).toBeLessThan(90_000);
+  });
+});
+
+/**
+ * Hard mode (iteration 7): the boss's hard version is built to be beaten with every technique.
+ * The generic checks above already cover it (a careful 350 ms player wins without a hit; standing
+ * still, mashing and turtling lose); these pin down what makes it hard.
+ */
+describe('hard mode: printer-boss-hard (scripted players, 20 seeds each)', () => {
+  const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+  const PATIENCE = 5;
+  const normal = FIGHTS['printer-boss']!;
+  const hard = FIGHTS['printer-boss-hard']!;
+  const runs = (def: FightDefinition, policy: () => Policy, opts: { maxMs?: number; maxHits?: number } = {}) =>
+    seeds.map((seed) => runFight(def, seed, policy(), { maxHits: PATIENCE, ...opts }));
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const master = (rt = 350) => () => skilledPolicy(rt, 110, { preciseMs: 120, heavy: true });
+
+  it('is registered as a hard variant of the boss and keeps its techniques, with extra counters', () => {
+    expect(hard.counter).toMatchObject({ extra: true });
+    expect(hard.heavyPull).toBe(true);
+    expect(hard.maxHp).toBeGreaterThan(normal.maxHp);
+  });
+
+  it('the techniques carry it: precise defence and heavy pulls clear it far faster, still without hits', () => {
+    const base = runs(hard, () => skilledPolicy(350));
+    const skilled = runs(hard, master());
+    for (const r of [...base, ...skilled]) expect(r).toMatchObject({ won: true, hits: 0 });
+    expect(avg(skilled.map((r) => r.t))).toBeLessThan(avg(base.map((r) => r.t)) * 0.7);
+    // A flawless, skilled hard fight still lasts about as long as the normal boss.
+    expect(avg(skilled.map((r) => r.t))).toBeGreaterThan(30_000);
+    expect(avg(skilled.map((r) => r.t))).toBeLessThan(60_000);
+  });
+
+  it('the update must be interrupted: a player who never resets stalls in the final form', () => {
+    const final = hard.stages[hard.stages.length - 1]!;
+    for (const policy of [() => skilledPolicy(350), master()]) {
+      for (const seed of seeds.slice(0, 8)) {
+        const base = policy();
+        let s = createFight(hard, seed);
+        const mem: Record<string, number> = {};
+        while (!s.won && s.t < 150_000) s = stepFight(hard, s, { ...base(s, mem), reset: false }, FRAME_MS).state;
+        expect(s.won, `seed ${seed}`).toBe(false);
+        expect(s.stage).toBe(hard.stages.length - 1);
+        expect(s.hp).toBeLessThanOrEqual(final.atHp);
+      }
+    }
+  });
+
+  it('it is harder than the normal boss at the same reactions', () => {
+    for (const rt of [450, 550]) {
+      const n = avg(runs(normal, () => skilledPolicy(rt)).map((r) => r.hits));
+      const h = avg(runs(hard, () => skilledPolicy(rt)).map((r) => r.hits));
+      expect(h, `${rt} ms`).toBeGreaterThan(n);
+    }
+    // The normal boss forgives 650 ms reactions; the hard one mostly does not.
+    expect(runs(normal, () => skilledPolicy(650)).every((r) => r.won)).toBe(true);
+    expect(runs(hard, () => skilledPolicy(650)).filter((r) => r.won).length).toBeLessThanOrEqual(12);
+    for (const r of runs(hard, () => skilledPolicy(750))) expect(r.won).toBe(false);
+  });
+
+  it('mashing every key at once loses', () => {
+    for (const r of runs(hard, () => chaosPolicy())) expect(r.won).toBe(false);
   });
 });

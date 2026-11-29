@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addFrame, emptyStats, formatTime, improvementTip, totalHits } from '../src/ui/runStats';
-import { loadRecords, markReachedBoss, recordWin } from '../src/ui/records';
+import { hardUnlocked, loadRecords, markReachedBoss, recordSlot, recordWin } from '../src/ui/records';
 
 describe('run statistics', () => {
   it('tallies fight time and events', () => {
@@ -57,7 +57,8 @@ describe('records (localStorage)', () => {
 
   it('starts empty and keeps the best time and fewest hits per mode', () => {
     let r = loadRecords('lvl');
-    expect(r).toEqual({ full: { timeMs: null, hits: null }, boss: { timeMs: null, hits: null }, reachedBoss: false });
+    const none = { timeMs: null, hits: null };
+    expect(r).toEqual({ full: none, boss: none, hardFull: none, hardBoss: none, reachedBoss: false });
     let res = recordWin('lvl', r, 'full', 90_000, 2);
     expect(res).toMatchObject({ newTime: true, newHits: true });
     r = res.records;
@@ -68,6 +69,26 @@ describe('records (localStorage)', () => {
     r = markReachedBoss('lvl', loadRecords('lvl'));
     expect(loadRecords('lvl').reachedBoss).toBe(true);
     expect(r.reachedBoss).toBe(true);
+  });
+
+  it('keeps hard-mode bests apart, and unlocks hard mode with a normal win', () => {
+    expect(recordSlot('full', false)).toBe('full');
+    expect(recordSlot('boss', false)).toBe('boss');
+    expect(recordSlot('full', true)).toBe('hardFull');
+    expect(recordSlot('boss', true)).toBe('hardBoss');
+    let r = loadRecords('lvl');
+    expect(hardUnlocked(r)).toBe(false);
+    r = markReachedBoss('lvl', r);
+    expect(hardUnlocked(r)).toBe(false);
+    r = recordWin('lvl', r, 'boss', 50_000, 1).records;
+    expect(hardUnlocked(r)).toBe(true);
+    r = recordWin('lvl', r, 'hardFull', 120_000, 3).records;
+    const loaded = loadRecords('lvl');
+    expect(loaded.hardFull).toEqual({ timeMs: 120_000, hits: 3 });
+    expect(loaded.full.timeMs).toBeNull();
+    expect(loaded.boss).toEqual({ timeMs: 50_000, hits: 1 });
+    // A hard win does not by itself count as the normal clear that unlocks hard mode.
+    expect(hardUnlocked({ ...loaded, boss: { timeMs: null, hits: null } })).toBe(false);
   });
 
   it('survives broken or blocked storage', () => {

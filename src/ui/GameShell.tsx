@@ -3,6 +3,7 @@ import type { HitKind, LevelDefinition, SceneProps, SkillResult } from '../game/
 import { findAction, findPhase } from '../game/engine';
 import type { ArenaEvent } from '../game/arena';
 import { getArenaFight } from '../game/arenaFights';
+import { fightIdFor, hasHardVariant } from '../game/fightCatalog';
 import type { FightEvent } from '../game/fight';
 import { getFight } from '../game/fights';
 import { useGame } from '../game/useGame';
@@ -16,10 +17,10 @@ import { INTENSITY_LABEL, UI, sceneCopy } from './copy';
 import { describeLastTurn } from './feedback';
 import { FightArena } from './FightArena';
 import { IntroSequence } from './IntroSequence';
-import { fightSeed, initialAssist, practiceUnlocked, useGameShortcuts, usePrefersReducedMotion } from './hooks';
+import { fightSeed, initialAssist, initialHard, practiceUnlocked, useGameShortcuts, usePrefersReducedMotion } from './hooks';
 import { PatienceMeter } from './PatienceMeter';
 import { ResultPanel, type RunSummary } from './ResultPanel';
-import { loadRecords, markReachedBoss, recordWin, type RunMode } from './records';
+import { hardUnlocked, loadRecords, markReachedBoss, recordSlot, recordWin, type RunMode } from './records';
 import { addArenaFrame, addFrame, arenaTip, emptyStats, improvementTip, totalHits } from './runStats';
 import { shareText as buildShareText, shareUrl } from './share';
 import { SkillChallenge } from './SkillChallenge';
@@ -73,6 +74,16 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
   );
   const [records, setRecords] = useState(() => loadRecords(level.id));
   const canPractice = bossPhaseId !== null && (records.reachedBoss || practiceUnlocked());
+  /** The level's boss fight as the level names it (its normal version). */
+  const bossFightId = bossPhaseId === null ? '' : (findPhase(level, bossPhaseId)?.fight?.id ?? '');
+  /**
+   * Hard mode (iteration 7): the boss phase runs its fight's hard version. Unlocked by beating the
+   * boss on normal (or `?hard=1`); it changes only between runs (title screen, results), never
+   * during one, so a run is all of one difficulty.
+   */
+  const [hard, setHard] = useState(() => initialHard() && hasHardVariant(bossFightId));
+  const canHard = hasHardVariant(bossFightId) && (hardUnlocked(records) || initialHard());
+  const toggleHard = useCallback(() => setHard((v) => !v), []);
   /** Run statistics, tallied from the fights' events (presentation only). */
   const stats = useRef(emptyStats());
   /**
@@ -82,12 +93,20 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
   const assistUsed = useRef(false);
   if (assist && playing) assistUsed.current = true;
   const [summary, setSummary] = useState<RunSummary | null>(null);
-  /** The phase's fight: a lane fight (the printer) or an open-arena fight (the vending machine). */
-  const fight = phase.fight ? getFight(phase.fight.id) : undefined;
-  const arenaFight = phase.fight ? getArenaFight(phase.fight.id) : undefined;
+  /**
+   * The phase's fight: a lane fight (the printer) or an open-arena fight (the vending machine).
+   * In hard mode the boss phase runs the hard version.
+   */
+  const fightId = phase.fight
+    ? state.phaseId === bossPhaseId
+      ? fightIdFor(phase.fight.id, hard ? 'hard' : 'normal')
+      : phase.fight.id
+    : undefined;
+  const fight = fightId ? getFight(fightId) : undefined;
+  const arenaFight = fightId ? getArenaFight(fightId) : undefined;
   /** Live HP of the current fight, reported by the arena (presentation only). */
   const [fightHp, setFightHp] = useState<{ key: string; health: number } | null>(null);
-  const fightKey = `${run}:${state.phaseId}`;
+  const fightKey = `${run}:${state.phaseId}:${fightId ?? ''}`;
   /**
    * A started fight covers the window. Tied to the fight that said so, the page comes back in the
    * same render that ends it (won, lost, restarted): the result panel and the next briefing focus
@@ -110,19 +129,21 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
           : 1;
 
   const startRun = useCallback(
-    (next: RunMode) => {
+    (next: RunMode, nextHard: boolean = hard) => {
       setChallengeId(null);
       setSummary(null);
       stats.current = emptyStats();
       assistUsed.current = assist;
       setMode(next);
+      setHard(nextHard);
       setRun((n) => n + 1);
       restartGame(next === 'boss' && bossPhaseId !== null ? bossPhaseId : undefined);
     },
-    [restartGame, bossPhaseId, assist],
+    [restartGame, bossPhaseId, assist, hard],
   );
   const restart = useCallback(() => startRun(mode), [startRun, mode]);
   const switchMode = useCallback(() => startRun(mode === 'boss' ? 'full' : 'boss'), [startRun, mode]);
+  const switchDifficulty = useCallback(() => startRun(mode, !hard), [startRun, mode, hard]);
   const startPractice = useCallback(() => {
     setScreen('play');
     startRun('boss');
@@ -143,19 +164,20 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
     const hits = totalHits(st);
     const assisted = assistUsed.current;
     const won = state.outcome !== 'failure';
-    let previous = records[mode];
+    const slot = recordSlot(mode, hard);
+    let previous = records[slot];
     let newTime = false;
     let newHits = false;
     if (won && !assisted) {
-      const r = recordWin(level.id, records, mode, st.fightMs, hits);
+      const r = recordWin(level.id, records, slot, st.fightMs, hits);
       previous = r.previous;
       newTime = r.newTime;
       newHits = r.newHits;
       setRecords(r.records);
     }
-    const bossFightId = bossPhaseId === null ? '' : (findPhase(level, bossPhaseId)?.fight?.id ?? '');
-    const mastery = Boolean(getFight(bossFightId)?.counter);
-    const tip = getArenaFight(bossFightId) ? arenaTip(st, state.outcome) : improvementTip(st, state.outcome, mastery);
+    const runBossId = fightIdFor(bossFightId, hard ? 'hard' : 'normal');
+    const mastery = Boolean(getFight(runBossId)?.counter);
+    const tip = getArenaFight(runBossId) ? arenaTip(st, state.outcome) : improvementTip(st, state.outcome, mastery);
     setSummary({
       mode,
       timeMs: st.fightMs,
@@ -164,12 +186,13 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
       newTime,
       newHits,
       assist: assisted,
+      hard,
       perfects: st.perfects,
       heavyPulls: st.heavyPulls,
       interrupts: st.interrupts,
       tip,
     });
-    // Only when the outcome appears; records/mode are read as they were at that moment.
+    // Only when the outcome appears; records/mode/hard are read as they were at that moment.
   }, [state.outcome]);
 
   const onFightHit = useCallback((attack: HitKind) => hit(attack), [hit]);
@@ -269,6 +292,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
       data-arena={(arenaFight && !state.outcome) || undefined}
       data-screen={screen}
       data-mode={mode}
+      data-difficulty={hard ? 'hard' : 'normal'}
     >
       <Backdrop mood={backdropMood(intensity, state.outcome)} motion={bgMotion} />
       <div className="window" ref={windowRef} inert={!playing || fightFull}>
@@ -369,6 +393,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
                 run={summary ?? undefined}
                 onRestart={restart}
                 onSwitchMode={canPractice ? switchMode : undefined}
+                onSwitchDifficulty={canHard ? switchDifficulty : undefined}
                 onChangeLevel={onChooseLevel && levels.length > 1 ? () => onChooseLevel(level.id) : undefined}
                 shareTitle={`${UI.shareHead} · ${level.title}`}
                 shareText={buildShareText({
@@ -376,7 +401,13 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
                   outcome: state.outcome,
                   endingTitle: level.endings[state.outcome].title,
                   run: summary
-                    ? { mode: summary.mode, timeMs: summary.timeMs, hits: summary.hits, assist: summary.assist }
+                    ? {
+                        mode: summary.mode,
+                        timeMs: summary.timeMs,
+                        hits: summary.hits,
+                        assist: summary.assist,
+                        hard: summary.hard,
+                      }
                     : undefined,
                   patienceSpent: state.patienceSpent,
                   url: shareUrl(window.location, level.id),
@@ -396,7 +427,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
                 onFrame={onArenaFrame}
                 patience={state.patience}
                 maxPatience={level.initialPatience}
-                enemyName={level.title}
+                enemyName={hard && isBossFight ? UI.enemyHard(level.title) : level.title}
                 fullTarget={appEl}
                 onFullChange={onFullChange}
                 soundOn={soundOn}
@@ -417,7 +448,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
                 onFrame={onFightFrame}
                 patience={state.patience}
                 maxPatience={level.initialPatience}
-                enemyName={level.title}
+                enemyName={hard && isBossFight ? UI.enemyHard(level.title) : level.title}
                 fullTarget={appEl}
                 onFullChange={onFullChange}
                 soundOn={soundOn}
@@ -506,7 +537,9 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
           onToggleAssist={toggleAssist}
           onStart={startGame}
           onPractice={canPractice ? startPractice : undefined}
-          bestMs={records.full.timeMs}
+          bestMs={records[hard ? 'hardFull' : 'full'].timeMs}
+          hard={hard}
+          onToggleHard={canHard ? toggleHard : undefined}
           levels={levels}
           onChooseLevel={onChooseLevel}
           focusPicker={levelSwitched}

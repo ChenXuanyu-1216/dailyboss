@@ -434,3 +434,56 @@ describe('arena balance (scripted players, 20 seeds each)', () => {
     expect(avg).toBeLessThan(75_000);
   });
 });
+
+/**
+ * Hard mode (iteration 7): the boss's hard version. The generic checks above already cover it (a
+ * careful 350 ms player wins without a hit; standing still and mashing lose); these pin down what
+ * makes it hard: the dash, the plug and quick reactions all matter more than on normal.
+ */
+describe('hard mode: vending-boss-hard (scripted players, 20 seeds each)', () => {
+  const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
+  const PATIENCE = 5;
+  const normal = ARENA_FIGHTS['vending-boss']!;
+  const hard = ARENA_FIGHTS['vending-boss-hard']!;
+  const all = (def: ArenaFightDefinition, policy: () => ArenaPolicy, opts: { maxHits?: number; maxMs?: number } = {}) =>
+    SEEDS.map((seed) => runArena(def, seed, policy(), { maxHits: PATIENCE, ...opts }));
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const wins = (rs: { won: boolean }[]) => rs.filter((r) => r.won).length;
+
+  it('runs maintenance in every stage', () => {
+    for (const st of hard.stages) expect(st.cycle.some((m) => m.kind === 'maintenance')).toBe(true);
+  });
+
+  it('the dash is needed: walking players with human reactions mostly lose, unlike on normal', () => {
+    const walker = (def: ArenaFightDefinition, rt: number) => () =>
+      arenaKeyboardPolicy(arenaSkilledPolicy(def, rt), { dash: false });
+    expect(wins(all(normal, walker(normal, 550)))).toBe(20);
+    expect(wins(all(hard, walker(hard, 550)))).toBeLessThanOrEqual(8);
+    // With the dash the same reactions still win.
+    expect(wins(all(hard, () => arenaKeyboardPolicy(arenaSkilledPolicy(hard, 550))))).toBe(20);
+  });
+
+  it('it is harder than the normal boss at the same reactions', () => {
+    const kbd = (def: ArenaFightDefinition) => () => arenaKeyboardPolicy(arenaSkilledPolicy(def, 750));
+    expect(avg(all(hard, kbd(hard)).map((r) => r.hits))).toBeGreaterThan(avg(all(normal, kbd(normal)).map((r) => r.hits)) + 1);
+    for (const r of all(hard, () => arenaSkilledPolicy(hard, 1100))) expect(r.won).toBe(false);
+  });
+
+  it('the plug matters much more: ignoring it lets the machine heal and more than doubles the fight', () => {
+    const careful = all(hard, () => arenaSkilledPolicy(hard, 350), { maxHits: Infinity });
+    const noPlug = all(hard, () => arenaSkilledPolicy(hard, 350, { ignorePlug: true }), { maxHits: Infinity });
+    expect(noPlug.reduce((a, r) => a + r.heals, 0)).toBeGreaterThan(100);
+    expect(avg(noPlug.map((r) => r.t))).toBeGreaterThan(2 * avg(careful.map((r) => r.t)));
+  });
+
+  it('never dodging, or running in circles mashing, loses', () => {
+    for (const r of all(hard, () => arenaSkilledPolicy(hard, 350, { noDodge: true }))) expect(r.won).toBe(false);
+    for (const r of all(hard, () => arenaChaosPolicy)) expect(r.won).toBe(false);
+  });
+
+  it('a flawless hard fight takes about a minute of fight time', () => {
+    const t = avg(all(hard, () => arenaSkilledPolicy(hard, 350)).map((r) => r.t));
+    expect(t).toBeGreaterThan(40_000);
+    expect(t).toBeLessThan(80_000);
+  });
+});

@@ -8,8 +8,8 @@ export interface ShareInput {
   levelTitle: string;
   outcome: Outcome;
   endingTitle: string;
-  /** Fight levels: the run's time, hits and whether assist mode was used. Older (menu) levels have none. */
-  run?: { mode: RunMode; timeMs: number; hits: number; assist: boolean };
+  /** Fight levels: the run's time, hits, and whether assist or hard mode was on. Older (menu) levels have none. */
+  run?: { mode: RunMode; timeMs: number; hits: number; assist: boolean; hard?: boolean };
   /** Menu levels only: patience spent. */
   patienceSpent: number;
   /** Link back to this level. */
@@ -30,13 +30,14 @@ export function shareUrl(location: Pick<Location, 'origin' | 'pathname'>, levelI
 export function shareText(input: ShareInput): string {
   const { levelTitle, outcome, endingTitle, run, patienceSpent, url } = input;
   const won = outcome !== 'failure';
+  const hard = run?.hard ? `（${UI.hardBadge}）` : '';
   const practice = run?.mode === 'boss' ? `（${UI.practiceBadge}）` : '';
   const assisted = run?.assist ? `（${UI.assist}）` : '';
   const stats = run
     ? UI.shareStats(won ? UI.clearTime : UI.survivedTime, formatTime(run.timeMs), run.hits)
     : UI.shareSpent(patienceSpent);
   return [
-    `${UI.shareHead} · ${levelTitle}${practice}${assisted}`,
+    `${UI.shareHead} · ${levelTitle}${hard}${practice}${assisted}`,
     `${OUTCOME_LABEL[outcome]}：${endingTitle}`,
     stats,
     won ? UI.shareDareWon : UI.shareDareLost,
