@@ -16,7 +16,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 
 ### 当前状态
 
-第一个可运行版本：首关「地狱打印机」可完整游玩，已部署到 GitHub Pages（<https://lachenxuanyu.com/dailyboss/>）。已有浏览器回归测试与 CI。试玩 #1 反馈「按完按钮什么都没发生」，迭代 1 因此加入了 3 回合 Boss 战；试玩 #2 反馈「不需要技巧，按空格填满进度条就能赢」，迭代 2 因此把三个阶段全部改成**实时战斗**：打印机有预警的攻击招式，玩家用四个技能（闪避、格挡、拽出、重启）分别应对（见下文与 [试玩记录](docs/PLAYTEST.md)）。迭代 5 加入了极限防御、重拽、个人最佳、Boss 练习和音效。当前的迭代 6 加入第二个关卡「吞币售货机」：开放场地的实时战斗、3D 跟随视角与触屏摇杆，标题画面可以在两个副本之间选择。两个关卡都仍需试玩 #6 验证（重玩意愿、技巧发现、售货机的手感与手机帧率）。
+第一个可运行版本：首关「地狱打印机」可完整游玩，已部署到 GitHub Pages（<https://lachenxuanyu.com/dailyboss/>）。已有浏览器回归测试与 CI。试玩 #1 反馈「按完按钮什么都没发生」，迭代 1 因此加入了 3 回合 Boss 战；试玩 #2 反馈「不需要技巧，按空格填满进度条就能赢」，迭代 2 因此把三个阶段全部改成**实时战斗**：打印机有预警的攻击招式，玩家用四个技能（闪避、格挡、拽出、重启）分别应对（见下文与 [试玩记录](docs/PLAYTEST.md)）。迭代 5 加入了极限防御、重拽、个人最佳、Boss 练习和音效。当前的迭代 6 加入第二个关卡「吞币售货机」：开放场地的实时战斗、3D 跟随视角与触屏摇杆，标题画面可以在两个副本之间选择。试玩 #7（作者本人在电脑与手机上自测）报告真机表现、进阶技巧、开场与背景以及困难模式全部通过；技巧是否容易被新玩家发现，仍值得请新玩家验证。
 
 **已实现并验证**
 
@@ -44,7 +44,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 - 修复：手动切换「简化显示」时误报「3D 渲染中断」。
 - GitHub Pages 部署：迭代 5 与复审修复已随 [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9) 合入 `main`；[CI 与 Pages 部署](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) 于 2026-11-16 成功。售货机关卡（模拟、可玩界面、触屏与 3D、3D 美术）随 PR #11–#14 合入 `main`，2026-11-23 检查时线上站点已包含，可用 `?level=vending-machine` 进入。该流程测试生产构建后发布同一份 `dist/`，不等同于线上浏览器回归测试。
 
-**尚未完成**：试玩 #6（两个关卡）、数值调整（2–4 分钟目标）、真机（尤其触屏摇杆与两个 WebGL 画布时的帧率）测试、动画人工验收。详见 [开发路线](docs/ROADMAP.md)。
+**尚未完成**：请新玩家（包括试玩 #6 的朋友）再试一次、动画人工验收；2026-12-02 线上地址返回 404，需要修复。详见 [开发路线](docs/ROADMAP.md)。
 
 ### 运行
 
@@ -157,7 +157,7 @@ An absurd, browser-playable boss fight about everyday life. It starts as an ordi
 
 ### Status
 
-First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully playable and deployed to GitHub Pages at <https://lachenxuanyu.com/dailyboss/>. Browser regression tests and CI are in place. Playtest #1 found that "nothing happened" after the buttons were pressed, so Iteration 1 added a 3-round boss fight. Playtest #2 found that it took no skill: you could win by filling a meter with the spacebar. Iteration 2 therefore turns all three phases into **real-time fights**: the printer has telegraphed attacks, and the player answers each one with a specific ability (dodge, block, pull, reset). See below and the [playtest log](docs/PLAYTEST.md). Iteration 5 added precise defence, heavy pulls, personal bests, boss practice and sound. The current Iteration 6 adds a second level, the vending machine: a real-time fight in an open arena, a 3D follow camera and a touch joystick, with a level picker on the title screen. Both levels still need playtest #6: replay interest, whether players discover the techniques, how the vending machine feels, and phone frame rate. The player-facing text is in Chinese.
+First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully playable and deployed to GitHub Pages at <https://lachenxuanyu.com/dailyboss/>. Browser regression tests and CI are in place. Playtest #1 found that "nothing happened" after the buttons were pressed, so Iteration 1 added a 3-round boss fight. Playtest #2 found that it took no skill: you could win by filling a meter with the spacebar. Iteration 2 therefore turns all three phases into **real-time fights**: the printer has telegraphed attacks, and the player answers each one with a specific ability (dodge, block, pull, reset). See below and the [playtest log](docs/PLAYTEST.md). Iteration 5 added precise defence, heavy pulls, personal bests, boss practice and sound. The current Iteration 6 adds a second level, the vending machine: a real-time fight in an open arena, a 3D follow camera and a touch joystick, with a level picker on the title screen. Playtest #7, the owner's own test on a computer and a phone, reported that real-device behaviour, the advanced techniques, the opening and backdrop, and hard mode all passed. Whether new players discover the techniques is still worth checking with new players. The player-facing text is in Chinese.
 
 **Implemented and verified**
 
@@ -204,9 +204,9 @@ First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully
 - GitHub Pages deployment: Iteration 5 and its review fixes merged into `main` through [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9). [CI and the Pages deployment](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) succeeded on 2026-11-16. The vending machine level (simulation, playable UI, touch and 3D, 3D art) merged into `main` through PRs #11–#14; a check on 2026-11-23 found it on the live site, reachable with `?level=vending-machine`. The workflow tests the production build and publishes that same `dist/`; this is not a browser regression run against the live site.
 
 **Not done yet:**
-- playtest #6 of both levels, and balance against the 2–4 minute target;
-- real-device testing (especially the touch stick, and frame rate with two WebGL canvases on the page);
-- manual approval of the animations. See the [roadmap](docs/ROADMAP.md).
+- a retry by new players (including the friend from playtest #6);
+- manual approval of the animations;
+- the live address returned a 404 on 2026-12-02 and needs fixing. See the [roadmap](docs/ROADMAP.md).
 
 ### Running it
 
