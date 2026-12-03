@@ -16,6 +16,8 @@ export interface RunSummary {
   newHits: boolean;
   /** Assist mode was on at some point: the run is not recorded. */
   assist: boolean;
+  /** Hard mode (iteration 7): the boss fight was its hard version; bests are kept apart. */
+  hard: boolean;
   perfects: number;
   heavyPulls: number;
   interrupts: number;
@@ -35,6 +37,8 @@ interface Props {
   onRestart: () => void;
   /** Switches between the full run and boss practice; absent when the level has no boss fight. */
   onSwitchMode?: () => void;
+  /** Plays again with hard mode flipped; absent until hard mode is unlocked. */
+  onSwitchDifficulty?: () => void;
   /** Back to the title screen to pick another level; absent when there is only one. */
   onChangeLevel?: () => void;
   /** Text of a shared result (see ./share.ts); absent: no share button. */
@@ -53,6 +57,7 @@ export function ResultPanel({
   run,
   onRestart,
   onSwitchMode,
+  onSwitchDifficulty,
   onChangeLevel,
   shareText,
   shareTitle = '',
@@ -114,6 +119,11 @@ export function ResultPanel({
           {outcome === 'failure' ? '✕' : outcome === 'perfect' ? '★' : '✓'}
         </span>
         {OUTCOME_LABEL[outcome]}
+        {run?.hard && (
+          <span className="result__mode result__mode--hard" data-testid="result-hard">
+            {UI.hardBadge}
+          </span>
+        )}
         {run?.mode === 'boss' && <span className="result__mode">{UI.practiceBadge}</span>}
       </p>
       <h2 id="result-title" className="result__title">
@@ -187,6 +197,11 @@ export function ResultPanel({
         {onSwitchMode && (
           <button type="button" className="btn btn--ghost" onClick={onSwitchMode} data-testid="switch-mode">
             {run?.mode === 'boss' ? UI.fullRun : UI.bossPractice}
+          </button>
+        )}
+        {onSwitchDifficulty && (
+          <button type="button" className="btn btn--ghost" onClick={onSwitchDifficulty} data-testid="switch-difficulty">
+            {run?.hard ? UI.hardOff : UI.hardOn}
           </button>
         )}
         {onChangeLevel && (

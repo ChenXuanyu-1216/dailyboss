@@ -83,3 +83,9 @@ export function practiceUnlocked(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('practice') === '1';
 }
+
+/** `?hard=1` unlocks hard mode and turns it on (tests, returning players on a new device). */
+export function initialHard(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('hard') === '1';
+}

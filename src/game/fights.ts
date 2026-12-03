@@ -128,10 +128,73 @@ const printerBoss: FightDefinition = {
   },
 };
 
+/**
+ * Hard mode's boss (iteration 7): the same printer, built to be beaten with every technique.
+ * Warnings are shorter, toner joins from the first stage, and some toner warnings start while a
+ * sheet is still in the air (`thenMs`: dodge, then block). The update charges in parallel from
+ * the second stage and heals 3 in the last, so a player who never resets stalls there. A precise
+ * defence (within 160 ms) is an extra opening (`counter.extra`) rather than an early one, so
+ * precise defence and heavy pulls carry the damage. Tuned against the same scripted players
+ * (tests/fight.test.ts).
+ */
+const printerBossHard: FightDefinition = {
+  ...printerBoss,
+  id: 'printer-boss-hard',
+  maxHp: 20,
+  counter: { perfectMs: 160, windowMs: 700, damage: 1, extra: true },
+  stages: [
+    {
+      title: '第一形态：盖板',
+      atHp: 20,
+      gapMs: 400,
+      cycle: [
+        { kind: 'paper', shots: ['aimed', 'aimed'], intervalMs: 520, telegraphMs: 460, travelMs: 300 },
+        { kind: 'paper', shots: ['aimed'], intervalMs: 0, telegraphMs: 460, travelMs: 300, thenMs: 300 },
+        { kind: 'toner', telegraphMs: 700, activeMs: 650 },
+        { kind: 'paper', shots: ['pair'], intervalMs: 0, telegraphMs: 460, travelMs: 300 },
+        { kind: 'jam', windowMs: 1200, lane: 'away' },
+      ],
+    },
+    {
+      title: '第二形态：拔河',
+      atHp: 13,
+      gapMs: 360,
+      cycle: [
+        { kind: 'update', chargeMs: 6500, heal: 1, parallel: true },
+        { kind: 'paper', shots: ['pair'], intervalMs: 0, telegraphMs: 420, travelMs: 280, thenMs: 250 },
+        { kind: 'toner', telegraphMs: 680, activeMs: 650 },
+        { kind: 'paper', shots: ['aimed', 'pair'], intervalMs: 480, telegraphMs: 420, travelMs: 280 },
+        { kind: 'jam', windowMs: 1000, lane: 'away' },
+      ],
+    },
+    {
+      title: '最终形态：最后两厘米',
+      atHp: 7,
+      gapMs: 340,
+      cycle: [
+        { kind: 'update', chargeMs: 6000, heal: 3, parallel: true },
+        { kind: 'wait', ms: 700 },
+        { kind: 'paper', shots: ['aimed', 'aimed', 'aimed'], intervalMs: 420, telegraphMs: 380, travelMs: 260 },
+        { kind: 'jam', windowMs: 900, lane: 'away' },
+        { kind: 'paper', shots: ['aimed'], intervalMs: 0, telegraphMs: 380, travelMs: 260, thenMs: 220 },
+        { kind: 'toner', telegraphMs: 660, activeMs: 600 },
+        { kind: 'paper', shots: ['pair', 'aimed'], intervalMs: 440, telegraphMs: 380, travelMs: 260 },
+        { kind: 'jam', windowMs: 1000, lane: 'away' },
+      ],
+    },
+  ],
+  copy: {
+    ...printerBoss.copy,
+    briefing:
+      '困难模式：预警更短，墨粉从第一形态就来，更新从第二形态起一边打一边装、回血更多——必须打断。极限防御在这里是额外的破绽，重拽和极限防御才是主要输出。',
+  },
+};
+
 export const FIGHTS: Readonly<Record<string, FightDefinition>> = {
   [printerOffline.id]: printerOffline,
   [printerQueue.id]: printerQueue,
   [printerBoss.id]: printerBoss,
+  [printerBossHard.id]: printerBossHard,
 };
 
 export const FIGHT_IDS: readonly string[] = Object.keys(FIGHTS);

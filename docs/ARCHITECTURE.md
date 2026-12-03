@@ -20,6 +20,8 @@ React 派发用户事件；界面与场景消费同一份状态。动画完成�
 
 迭代 5 的进阶技巧也只在模拟里：战斗可选 `counter`（极限闪避／格挡提前露出破绽、跳过下一次卡纸，每轮一次）与 `heavyPull`（提前松手时普通拽出生效，持续按住 `FIGHT_RULES.heavyPullMs` 后自动完成重拽；弱点先缩回或恰在蓄力完成时缩回，则记一次 `pinch` 命中）。输入多了一个可选的 `pull`（拽出键是否按住）；不传时拽出命令仍是立即的普通拽出。结算统计、个人记录与音效都只读取每帧的战斗事件（`FightArena` 的 `onFrame`），不反馈给规则。
 
+迭代 7 的困难模式同样不改协议和关卡：`src/game/fightCatalog.ts` 的 `HARD_VARIANTS` 把 Boss 战映射到它的困难版本（`printer-boss-hard`、`vending-boss-hard`，与普通版本一样登记在 `FIGHTS`／`ARENA_FIGHTS` 里），`GameShell` 在困难模式下只为 Boss 阶段换上困难版本（`fightIdFor`）。模拟多了两个可选项，都只有困难版本使用：`counter.extra`（极限防御是额外的破绽，不跳过下一次卡纸；有破绽开着时卡纸会等它关闭）和纸招式的 `thenMs`（下一招在这一招开始后这么久就开始，不等纸落地）。
+
 第二个 Boss（售货机）用开放场地战斗：`src/game/arena.ts` 的 `stepArena(def, state, input, dtMs)` 与 `fight.ts` 同样是纯函数、10 ms 子步、带种子的随机数，但玩家在一块 2D 地面（x 横向、y 远离镜头）上自由移动，而不是在三条通道之间切换。3D 场景只负责画出这块地面，同一份状态也能画成俯视的 2D 画面（无 WebGL 时使用）。输入是持续的移动向量加上 `attack`／`dash` 两个按键；Boss 的每个招式都是地面上先预警、后生效的形状，预警开始时瞄准、之后不再跟随。它对规则引擎的接口与通道战斗相同：每次被击中一个 `HIT`，打赢时一个 `FIGHT_WON`。
 
 关卡阶段的 `fight.id` 可以引用两种战斗中的任何一种（`src/game/fightCatalog.ts` 合并两份登记表，ID 全局唯一，ID 本身就决定由哪种模拟运行），不需要新的协议版本；`HIT` 的命中种类 `HitKind` 是通道招式与场地招式的并集。`GameShell` 按 ID 挂载 `FightArena` 或 `ArenaFight`；`ArenaFight` 拥有场地战斗的时钟与键盘输入，有 WebGL 时把同一份状态画成固定斜俯视、跟随玩家的 3D 场地（`src/scenes/ArenaScene3D.tsx`，懒加载；减少动态效果时镜头固定俯瞰全场），否则或 3D 失败时用 `src/ui/arenaDraw.ts` 画成俯视 2D 画面。场地的 3D／2D 跟随 `SceneHost` 的「简化显示」开关（`onRender3DChange`）。触屏用虚拟摇杆和攻击／冲刺按钮，摇杆读数经 `src/ui/arenaInput.ts` 换算成移动向量。设备名称、结局状态与「出货／打印」字样按场景取自 `sceneCopy(sceneId)`。
@@ -43,22 +45,22 @@ React 派发用户事件；界面与场景消费同一份状态。动画完成�
 | src/ui/SkillChallenge.tsx | 时机／连打小游戏界面，产出判定结果 |
 | src/ui/BossHud.tsx | Boss 血条、「BOSS 出现」标题卡、浮动扣耐心提示 |
 | src/game/fight.ts | 实时战斗的纯函数模拟（v0.3）：招式、技能、命中与胜负 |
-| src/game/fights.ts | 已登记的战斗（招式编排与数值），供关卡 `fight.id` 引用与校验 |
+| src/game/fights.ts | 已登记的战斗（招式编排与数值，含 Boss 的困难版本），供关卡 `fight.id` 引用与校验 |
 | src/game/arena.ts | 开放场地战斗的纯函数模拟（第二个 Boss）：2D 地面上的自由移动、攻击与冲刺，地面预警形状（圆、扇形、长条），倒地弱点与拔电源 |
-| src/game/arenaFights.ts | 已登记的开放场地战斗（售货机的两场热身战与 Boss 战） |
-| src/game/fightCatalog.ts | 两种战斗的合并 ID 表（供校验）与 `fightKind(id)` |
+| src/game/arenaFights.ts | 已登记的开放场地战斗（售货机的两场热身战、Boss 战及其困难版本） |
+| src/game/fightCatalog.ts | 两种战斗的合并 ID 表（供校验）、`fightKind(id)`，以及困难模式的 `HARD_VARIANTS`／`fightIdFor` |
 | src/ui/ArenaFight.tsx | 开放场地战斗界面：时钟、键盘输入（WASD／方向键、J、K／空格、Esc）与触屏输入（摇杆、攻击、冲刺）、3D／2D 画面切换、读屏播报与音效，向上报告被击中与胜利 |
 | src/ui/arenaDraw.ts | 场地战斗的俯视 2D 画面（canvas，纯绘制函数）：地面、插座、预警形状、Boss 朝向与弱点、玩家 |
 | src/ui/arenaInput.ts | 触屏摇杆读数与按键到移动向量的换算（纯函数） |
 | src/ui/FightArena.tsx | 战斗区域：时钟、键盘与触屏输入、渲染，向上报告被击中与胜利 |
 | src/ui/fightEffects.ts | 战斗粒子特效（墨粉云、墨渍、碎纸、火花、伤害数字）：只读取战斗状态与事件，不影响规则 |
 | src/ui/FightFxLayer.tsx | 特效 canvas 层：自有动画循环、尺寸适配、按绘制耗时自动降低粒子数量；减少动态效果或 `?fx=0` 时不挂载 |
-| src/ui/ResultPanel.tsx | 结局、通关时间、被击中、个人最佳、改进建议、重开与 Boss 练习切换、分享结果 |
+| src/ui/ResultPanel.tsx | 结局、通关时间、被击中、个人最佳、改进建议、重开、Boss 练习与难度切换、分享结果 |
 | src/ui/share.ts | 分享文字与链接（纯函数）、系统分享面板与复制到剪贴板 |
 | src/ui/runStats.ts | 本局统计（由战斗事件累计）、时间格式与改进建议（纯函数） |
-| src/ui/records.ts | 个人最佳与 Boss 练习解锁，存于本机 localStorage，所有读写均容错 |
+| src/ui/records.ts | 个人最佳（普通与困难分开）、Boss 练习与困难模式解锁，存于本机 localStorage，所有读写均容错 |
 | src/ui/audio.ts | Web Audio 实时合成的音效与声音开关；`soundsFor` 把战斗状态变化与事件映射为音效（纯函数） |
-| src/ui/TitleScreen.tsx | 标题画面：今日关卡、路线、开始游戏、Boss 练习（解锁后）、辅助模式与声音 |
+| src/ui/TitleScreen.tsx | 标题画面：今日关卡、路线、开始游戏、Boss 练习与困难模式（解锁后）、辅助模式与声音 |
 | src/ui/IntroSequence.tsx | 开场剧情（v0.4 `intro`）：逐字显示、插画、继续与跳过 |
 | src/ui/Backdrop.tsx | 游戏窗口后的房间背景（装饰性 SVG），灯光随强度与结局切换；动效是 SVG 之外的独立小图层，按 GPU／软件渲染／减少动态效果分为 full／lite／off |
 | src/scenes/catalog.ts | sceneId 与支持的 cue 清单（不依赖 React，供校验使用） |

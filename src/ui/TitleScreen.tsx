@@ -100,8 +100,12 @@ interface Props {
   onStart: () => void;
   /** Present once boss practice is unlocked (the player has reached the boss before). */
   onPractice?: () => void;
-  /** Fastest full win in this browser, if any. */
+  /** Fastest full win in this browser, if any (on hard while hard mode is on). */
   bestMs?: number | null;
+  /** Hard mode is on (iteration 7). */
+  hard?: boolean;
+  /** Present once hard mode is unlocked (the player has beaten the boss on normal). */
+  onToggleHard?: () => void;
   soundOn: boolean;
   onToggleSound: () => void;
   /** Every playable level; with two or more the title screen shows a picker. */
@@ -140,6 +144,8 @@ export function TitleScreen({
   onStart,
   onPractice,
   bestMs,
+  hard = false,
+  onToggleHard,
   soundOn,
   onToggleSound,
   levels = [],
@@ -294,6 +300,18 @@ export function TitleScreen({
             {UI.bossPractice}
           </button>
         )}
+        {onToggleHard && (
+          <button
+            type="button"
+            className="btn btn--ghost title__hard"
+            aria-pressed={hard}
+            onClick={onToggleHard}
+            title={UI.hardHint}
+            data-testid="title-hard"
+          >
+            {UI.hard}
+          </button>
+        )}
         <button
           type="button"
           className="btn btn--ghost title__assist"
@@ -307,7 +325,9 @@ export function TitleScreen({
           {soundOn ? UI.soundOn : UI.soundOff}
         </button>
       </div>
-      {bestMs != null && <p className="title__best">{UI.titleBest(formatTime(bestMs))}</p>}
+      {bestMs != null && (
+        <p className="title__best">{(hard ? UI.titleBestHard : UI.titleBest)(formatTime(bestMs))}</p>
+      )}
       <p className="title__hint">{UI.titleControls}</p>
     </div>
   );

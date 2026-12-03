@@ -188,6 +188,14 @@ export const UI = {
   practiceAgain: '再练一次',
   fullRun: '完整挑战',
   titleBest: (time: string) => `最佳通关 ${time}`,
+  // Hard mode (iteration 7)
+  hard: '困难模式',
+  hardHint: 'Boss 战换成困难版本：预警更短、回血更多，要用上所有技巧。打败过 Boss 后解锁',
+  hardBadge: '困难',
+  hardOn: '挑战困难模式',
+  hardOff: '回到普通难度',
+  titleBestHard: (time: string) => `困难模式最佳 ${time}`,
+  enemyHard: (name: string) => `${name}（困难）`,
   // Sharing a result
   share: '分享结果',
   shareCopyResult: '复制结果',

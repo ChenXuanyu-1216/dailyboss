@@ -203,3 +203,27 @@ The boss's rattle and hop warnings are now 1050 → 1000 → 950 ms by stage (we
 Point 2: a vending machine fight now fills the whole browser window as soon as it starts (the briefing before each fight still shows in its panel). The machine's health is a long bar across the top, next to the stage name, "简化显示" and "暂停"; the player's patience is a row of segments over the character's head (in 3D and in the top-down 2D view; the last one turns red); the stick and buttons float in the bottom corners. The pause menu offers sound and restart, since the page's title bar is covered. Meanwhile the page behind is hidden and its 3D portrait stops drawing (a phone no longer draws two WebGL views at once). On a portrait phone the camera follows more closely.
 
 The printer's three-lane fights then got the same full-window view (also answering playtest #5 point 3): the printer's health across the top (a warm-up shows that fight's progress), the three lanes centred and at most 960 px wide, the same patience segments over "你" (also in the in-panel fight), the ability buttons in a row under the lanes, and sound and restart in the pause menu. Winning a fight returns to the next briefing in its panel.
+
+### 试玩 #7 — 2026-12-02 前后（作者本人试玩，于 2026-12-02 报告）/ around 2026-12-02 (the owner's own playtest, reported on 2026-12-02)
+
+作者本人在电脑和手机上试玩，报告各项检查「全部通过」。两个普通关卡在线上站点上玩；困难模式当时还没有合入 `main`，在本地的 `feat/hard-mode` 构建（PR #22）上玩。作者熟悉游戏，所以「不读说明能否理解目标」「技巧是否被发现」这类问题对作者本人的参考价值有限，仍值得请新玩家再验证。没有按模板逐项记录，下列未知项如实标为「未记录」。2026-12-02 检查时，线上地址 <https://lachenxuanyu.com/dailyboss/> 返回 GitHub Pages 的 404，与本次试玩无关，但在修好之前新玩家无法通过线上地址试玩。
+
+The owner played on a computer and a phone and reported that every check "passed". The two normal levels were played on the live site; hard mode was not yet on `main` and was played on a local `feat/hard-mode` build (PR #22). The owner knows the game, so for questions like "is the goal clear without instructions" and "are the techniques discovered" this run says little, and new players should still confirm them. It was not recorded with the template; unknown fields are marked "not recorded". On 2026-12-02 the live address <https://lachenxuanyu.com/dailyboss/> returned a GitHub Pages 404. That is unrelated to this playtest, but until it is fixed new players can't play from the live address.
+
+- 玩家人数 Players: 1（作者 / the owner）
+- 设备 / 浏览器 Device / browser: 电脑与手机，型号与浏览器未记录 / a computer and a phone; models and browsers not recorded
+- 屏幕方向 Orientation: 未记录 / not recorded
+- 显示模式 Display: 未记录 / not recorded
+- 首局用时 First-run completion time: 未记录；报告单局时长符合 2–4 分钟目标 / not recorded; reported as within the 2–4 minute target
+- 首局结局 First-run outcome: 未记录 / not recorded
+- 覆盖的检查 Checks covered（均报告通过 / all reported as passed）:
+  1. 真机：手机帧率、触屏摇杆手感、按钮大小、横竖屏 / real device: phone frame rate, touch stick feel, button sizes, portrait and landscape
+  2. 进阶技巧与重玩：极限防御与重拽、结算让人想再玩、音效不吵 / techniques and replay: precise defence and heavy pull, results that make you want to replay, sound not too loud
+  3. 开场与背景：开场剧情节奏、背景观感、单局时长 / opening and backdrop: opening story pacing, backdrop look, run length
+  4. 困难模式（本地构建）：两个困难 Boss「难但公平」，开关容易找到 / hard mode (local build): both hard bosses "hard but fair", the toggle easy to find
+- 令人困惑的选项或反馈 Confusing choices or feedback: 未报告 / none reported
+- 观察到的问题 Observed bugs: 未报告 / none reported
+
+**据此做出的改动 / Changes made in response**：没有需要修改的问题。路线图中由本次试玩覆盖的验证项已勾选，并注明是作者自测；请朋友再打一次售货机 Boss 仍待完成。
+
+No problems needed fixing. The roadmap items this playtest covered are ticked and marked as the owner's own test; the friend's retry of the vending machine boss is still to do.

@@ -16,7 +16,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 
 ### 当前状态
 
-第一个可运行版本：首关「地狱打印机」可完整游玩，已部署到 GitHub Pages（<https://lachenxuanyu.com/dailyboss/>）。已有浏览器回归测试与 CI。试玩 #1 反馈「按完按钮什么都没发生」，迭代 1 因此加入了 3 回合 Boss 战；试玩 #2 反馈「不需要技巧，按空格填满进度条就能赢」，迭代 2 因此把三个阶段全部改成**实时战斗**：打印机有预警的攻击招式，玩家用四个技能（闪避、格挡、拽出、重启）分别应对（见下文与 [试玩记录](docs/PLAYTEST.md)）。迭代 5 加入了极限防御、重拽、个人最佳、Boss 练习和音效。当前的迭代 6 加入第二个关卡「吞币售货机」：开放场地的实时战斗、3D 跟随视角与触屏摇杆，标题画面可以在两个副本之间选择。两个关卡都仍需试玩 #6 验证（重玩意愿、技巧发现、售货机的手感与手机帧率）。
+第一个可运行版本：首关「地狱打印机」可完整游玩，已部署到 GitHub Pages（<https://lachenxuanyu.com/dailyboss/>）。已有浏览器回归测试与 CI。试玩 #1 反馈「按完按钮什么都没发生」，迭代 1 因此加入了 3 回合 Boss 战；试玩 #2 反馈「不需要技巧，按空格填满进度条就能赢」，迭代 2 因此把三个阶段全部改成**实时战斗**：打印机有预警的攻击招式，玩家用四个技能（闪避、格挡、拽出、重启）分别应对（见下文与 [试玩记录](docs/PLAYTEST.md)）。迭代 5 加入了极限防御、重拽、个人最佳、Boss 练习和音效。当前的迭代 6 加入第二个关卡「吞币售货机」：开放场地的实时战斗、3D 跟随视角与触屏摇杆，标题画面可以在两个副本之间选择。试玩 #7（作者本人在电脑与手机上自测）报告真机表现、进阶技巧、开场与背景以及困难模式全部通过；技巧是否容易被新玩家发现，仍值得请新玩家验证。
 
 **已实现并验证**
 
@@ -29,6 +29,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 - 第二个 Boss：吞币售货机（迭代 6，`content/levels/vending-machine.json`）。开放场地的纯函数模拟（`src/game/arena.ts`，模拟在 2D 地面上，3D 只负责画）：自由移动、攻击、冲刺（短暂无敌、有冷却）。售货机正面有装甲，只有侧面和背后能打中，打中后它会转身格挡。招式都有地面预警：吐硬币（扇形）、汽水水洼、跳砸、贴身摇晃、朝你倒下（倒地后顶上的饮料成为弱点），以及「系统维护」回血（跑到发光的插座边拔电源打断）。三场战斗（`src/game/arenaFights.ts`）：热身 1 教移动与从背后打，热身 2 教冲刺与拔电源，Boss 战三个形态。脚本玩家平衡测试：反应 350 ms 三场零失误通关，Boss 战约 55 秒；只用 WASD 走、不冲刺的玩家反应 550 ms 也能打过 Boss（试玩 #6 后放宽了摇晃与跳砸的预警）；站着不动、正面狂按、从不躲避、反应 1100 ms 都会输。
 - 售货机的画面与操作：战斗开始后铺满整个浏览器窗口，顶部是横跨窗口的售货机血条，角色头顶是耐心格，摇杆和按钮浮在左右下角，暂停菜单里有声音与重开；开战说明仍在面板里。打印机的三通道战斗同样铺满窗口：顶部是打印机血条，三条通道居中，「你」头顶是耐心格，技能按钮排在通道下方。固定斜俯视、跟随玩家的 3D 场地（夜间走廊、地面预警、粒子与震屏，按 GPU／软件渲染／减少动态效果分级），简化显示或无 WebGL 时退回俯视 2D 画面；售货机 3D 立绘、标题 SVG 立绘与四张专属开场插画。键盘 WASD／方向键移动、J 攻击、K／空格冲刺、Esc 暂停；触屏为虚拟摇杆加攻击、冲刺按钮。
 - 选择副本：标题画面上用单选组（方向键可切换）在两个关卡之间选择，选择写入地址栏 `?level=` 并记在本机；结算页的「换个副本」回到标题画面。
+- 困难模式（迭代 7）：在普通难度下打败过 Boss 后，标题画面出现「困难模式」开关，Boss 战换成困难版本（热身战不变，耐心仍是 5）。打印机：预警更短、20 血，更新从第二形态起一边打一边装、回血更多，不打断就打不完；极限防御变成额外的破绽，纸还在空中时墨粉就来。售货机：80 血，装甲更宽、转身更快，每个形态都维护回血，跳砸和摇晃常常要冲刺才躲得开。困难模式的最佳成绩单独记录；结算与分享文字会标出「困难」。
 - 分享结果：结算页的「分享结果」在支持的浏览器上打开系统分享面板；不支持时展开一段已选中的文字和「复制」按钮。文字包含关卡、结局、时间与被击中次数、一句邀请，以及直接打开同一关卡的链接（不带调试参数）。
 - 实时战斗（迭代 2）：纯函数、按时间步进的战斗模拟（`src/game/fight.ts`，带种子的随机数，可完全复现）。三条通道；打印机的招式都有预警：纸张砸向发光的通道（闪避 ←/→）、墨粉喷满全屏（按住格挡 ↓，格挡时不能移动）、弱点只在某条通道短暂露出（走过去按 ↑ 拽出，乱拽会被夹手）、「安装更新」充能会回血（按住 K 重启打断，打断后露出大弱点）。两场热身战各教两个技能，Boss 战分三个形态（盖板 → 拔河 → 最后两厘米）逐步叠加招式。初始耐心 5，零失误才是完美结局。
 - 平衡由脚本玩家验证（Vitest）：反应 350 ms 的谨慎玩家在 20 个种子下全部零失误通关；站着不动、狂按拽出、一直格挡、乱按所有键都会耗尽耐心；反应 900 ms 打不过 Boss。零失误的 Boss 战约 1 分钟战斗时间。
@@ -43,7 +44,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 - 修复：手动切换「简化显示」时误报「3D 渲染中断」。
 - GitHub Pages 部署：迭代 5 与复审修复已随 [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9) 合入 `main`；[CI 与 Pages 部署](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) 于 2026-11-16 成功。售货机关卡（模拟、可玩界面、触屏与 3D、3D 美术）随 PR #11–#14 合入 `main`，2026-11-23 检查时线上站点已包含，可用 `?level=vending-machine` 进入。该流程测试生产构建后发布同一份 `dist/`，不等同于线上浏览器回归测试。
 
-**尚未完成**：试玩 #6（两个关卡）、数值调整（2–4 分钟目标）、真机（尤其触屏摇杆与两个 WebGL 画布时的帧率）测试、动画人工验收。详见 [开发路线](docs/ROADMAP.md)。
+**尚未完成**：请新玩家（包括试玩 #6 的朋友）再试一次、动画人工验收；2026-12-02 线上地址返回 404，需要修复。详见 [开发路线](docs/ROADMAP.md)。
 
 ### 运行
 
@@ -62,7 +63,7 @@ npx playwright install chromium   # 首次运行浏览器测试前安装 Chromiu
 npm run test:e2e     # 生产构建 + Playwright 浏览器测试（/dailyboss/）
 ```
 
-调试参数：`?render=simple` 直接使用简化显示；`?assist=1` 开启辅助模式（战斗放慢到 65%，技巧判定自动成功，也可在界面右下角切换）；`?seed=<整数>` 固定战斗随机数；`?level=<id>` 直接打开已登记的关卡（也可在标题画面选择；未知 ID 会显示配置错误页）；`?practice=1` 直接解锁 Boss 练习；`?sfx=0` 静音；`?bg=off|lite|full` 指定背景动效等级；`?fx=0` 关闭战斗粒子和背景动效。如需其他部署路径，可设置 `BASE_PATH=/其他路径/ npm run build`。
+调试参数：`?render=simple` 直接使用简化显示；`?assist=1` 开启辅助模式（战斗放慢到 65%，技巧判定自动成功，也可在界面右下角切换）；`?seed=<整数>` 固定战斗随机数；`?level=<id>` 直接打开已登记的关卡（也可在标题画面选择；未知 ID 会显示配置错误页）；`?practice=1` 直接解锁 Boss 练习；`?hard=1` 直接解锁并开启困难模式；`?sfx=0` 静音；`?bg=off|lite|full` 指定背景动效等级；`?fx=0` 关闭战斗粒子和背景动效。如需其他部署路径，可设置 `BASE_PATH=/其他路径/ npm run build`。
 
 ### 自动化测试与 CI
 
@@ -156,7 +157,7 @@ An absurd, browser-playable boss fight about everyday life. It starts as an ordi
 
 ### Status
 
-First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully playable and deployed to GitHub Pages at <https://lachenxuanyu.com/dailyboss/>. Browser regression tests and CI are in place. Playtest #1 found that "nothing happened" after the buttons were pressed, so Iteration 1 added a 3-round boss fight. Playtest #2 found that it took no skill: you could win by filling a meter with the spacebar. Iteration 2 therefore turns all three phases into **real-time fights**: the printer has telegraphed attacks, and the player answers each one with a specific ability (dodge, block, pull, reset). See below and the [playtest log](docs/PLAYTEST.md). Iteration 5 added precise defence, heavy pulls, personal bests, boss practice and sound. The current Iteration 6 adds a second level, the vending machine: a real-time fight in an open arena, a 3D follow camera and a touch joystick, with a level picker on the title screen. Both levels still need playtest #6: replay interest, whether players discover the techniques, how the vending machine feels, and phone frame rate. The player-facing text is in Chinese.
+First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully playable and deployed to GitHub Pages at <https://lachenxuanyu.com/dailyboss/>. Browser regression tests and CI are in place. Playtest #1 found that "nothing happened" after the buttons were pressed, so Iteration 1 added a 3-round boss fight. Playtest #2 found that it took no skill: you could win by filling a meter with the spacebar. Iteration 2 therefore turns all three phases into **real-time fights**: the printer has telegraphed attacks, and the player answers each one with a specific ability (dodge, block, pull, reset). See below and the [playtest log](docs/PLAYTEST.md). Iteration 5 added precise defence, heavy pulls, personal bests, boss practice and sound. The current Iteration 6 adds a second level, the vending machine: a real-time fight in an open arena, a 3D follow camera and a touch joystick, with a level picker on the title screen. Playtest #7, the owner's own test on a computer and a phone, reported that real-device behaviour, the advanced techniques, the opening and backdrop, and hard mode all passed. Whether new players discover the techniques is still worth checking with new players. The player-facing text is in Chinese.
 
 **Implemented and verified**
 
@@ -174,6 +175,7 @@ First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully
   Three fights (`src/game/arenaFights.ts`): warm-up 1 teaches moving and hitting from behind, warm-up 2 teaches dashing and pulling the plug, and the boss has three stages. Scripted players check the balance: 350 ms reactions win all three fights without a hit, with a boss fight of about 55 seconds. A player who only walks with WASD and never dashes also beats the boss at 550 ms reactions (the rattle and hop warnings were lengthened after playtest #6). Standing still, mashing at the front, never dodging, and 1100 ms reactions all lose.
 - Vending machine view and controls: once a fight starts it fills the whole browser window, with the machine's health as a long bar across the top, the player's patience as segments over the character's head, the stick and buttons in the bottom corners, and sound and restart in the pause menu; the briefing still shows in its panel. The printer's three-lane fights fill the window the same way: the printer's health across the top, the lanes centred, patience segments over "你", and the ability buttons in a row under the lanes. A fixed, angled 3D arena camera that follows the player (a night corridor, floor warnings, particles and camera shake, scaled down for software rendering and reduced motion). The simplified display, or no WebGL, falls back to a top-down 2D view. The machine has a 3D portrait, an SVG title portrait and four opening illustrations of its own. Keyboard: WASD or arrows to move, J to attack, K or Space to dash, Escape to pause. Touch: a virtual stick plus attack and dash buttons.
 - Level picker: a radio group on the title screen (arrow keys switch) chooses between the two levels. The choice goes into `?level=` and is remembered in this browser, and "换个副本" on the result screen goes back to the title.
+- Hard mode (Iteration 7): once you have beaten a boss on normal, the title screen offers "困难模式", which swaps in a hard version of the boss fight (the warm-ups and the 5 patience stay). The printer has shorter warnings and 20 HP; its update charges alongside its attacks from the second stage and heals more, so you have to interrupt it; precise defence becomes an extra opening, and toner arrives while sheets are still in the air. The vending machine has 80 HP, wider armour and a faster turn, runs maintenance in every stage, and its hop and rattle often need a dash to escape. Hard-mode bests are kept separately, and the results and shared text mark the run as hard.
 - Sharing a result: "分享结果" on the result screen opens the system share sheet where the browser has one. Otherwise it shows the text, already selected, with a copy button. The text gives the level, the ending, the time and hits taken, a dare, and a link that opens the same level (without debug parameters).
 - Real-time fights (Iteration 2): a pure, time-stepped simulation (`src/game/fight.ts`) with a seeded RNG, so a seed plus the inputs replays a fight exactly. There are three lanes, and every printer attack is telegraphed. Each one has one answer:
   - paper lands in the lane that glowed: **dodge** with ←/→;
@@ -202,9 +204,9 @@ First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully
 - GitHub Pages deployment: Iteration 5 and its review fixes merged into `main` through [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9). [CI and the Pages deployment](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) succeeded on 2026-11-16. The vending machine level (simulation, playable UI, touch and 3D, 3D art) merged into `main` through PRs #11–#14; a check on 2026-11-23 found it on the live site, reachable with `?level=vending-machine`. The workflow tests the production build and publishes that same `dist/`; this is not a browser regression run against the live site.
 
 **Not done yet:**
-- playtest #6 of both levels, and balance against the 2–4 minute target;
-- real-device testing (especially the touch stick, and frame rate with two WebGL canvases on the page);
-- manual approval of the animations. See the [roadmap](docs/ROADMAP.md).
+- a retry by new players (including the friend from playtest #6);
+- manual approval of the animations;
+- the live address returned a 404 on 2026-12-02 and needs fixing. See the [roadmap](docs/ROADMAP.md).
 
 ### Running it
 
@@ -223,7 +225,7 @@ npx playwright install chromium   # once, before the first browser test run
 npm run test:e2e     # production build + Playwright browser tests (/dailyboss/)
 ```
 
-Debug parameters: `?render=simple` starts in the simplified display. `?assist=1` turns on assist mode, which slows fights to 65% and makes skill checks succeed (there is also a toggle at the bottom right). `?seed=<integer>` fixes the fight RNG. `?level=<id>` opens a registered level directly (the title screen also has a level picker); an unknown ID shows the config error page. `?practice=1` unlocks boss practice, `?sfx=0` mutes, `?bg=off|lite|full` picks the backdrop motion level, and `?fx=0` turns off fight particles and backdrop motion. To deploy under a different path, run `BASE_PATH=/other/ npm run build`.
+Debug parameters: `?render=simple` starts in the simplified display. `?assist=1` turns on assist mode, which slows fights to 65% and makes skill checks succeed (there is also a toggle at the bottom right). `?seed=<integer>` fixes the fight RNG. `?level=<id>` opens a registered level directly (the title screen also has a level picker); an unknown ID shows the config error page. `?practice=1` unlocks boss practice, `?hard=1` unlocks and turns on hard mode, `?sfx=0` mutes, `?bg=off|lite|full` picks the backdrop motion level, and `?fx=0` turns off fight particles and backdrop motion. To deploy under a different path, run `BASE_PATH=/other/ npm run build`.
 
 ### Tests and CI
 

@@ -78,7 +78,11 @@ export const FIGHT_RULES = {
 export type Shot = 'aimed' | 'pair';
 
 export type MoveSpec =
-  | { kind: 'paper'; shots: readonly Shot[]; intervalMs: number; telegraphMs: number; travelMs: number }
+  /**
+   * `thenMs` (hard mode): the next move starts this long after this one does, without the stage's
+   * gap, so the sheets are still in the air when it comes (dodge first, then block the toner).
+   */
+  | { kind: 'paper'; shots: readonly Shot[]; intervalMs: number; telegraphMs: number; travelMs: number; thenMs?: number }
   | { kind: 'toner'; telegraphMs: number; activeMs: number }
   | { kind: 'jam'; windowMs: number; lane: 'any' | 'away'; damage?: number }
   | { kind: 'update'; chargeMs: number; heal: number; parallel: boolean }
@@ -111,8 +115,10 @@ export interface FightDefinition {
    * Precise defence brings the next jam forward: a counter weak point opens at once in the
    * player's lane, and the next scheduled jam is skipped. At most once per attack round (one pass
    * through the stage's cycle), so the fight's damage is unchanged; only its pace speeds up. `perfectMs`: how close to the impact (dodge) or to the spray (block) counts as precise.
+   * `extra` (hard mode): the counter is a bonus opening and the next jam still comes, so precise
+   * defence adds damage instead of only bringing it forward.
    */
-  counter?: { perfectMs: number; windowMs: number; damage: number };
+  counter?: { perfectMs: number; windowMs: number; damage: number; extra?: boolean };
   /** Pull can be held for a heavy pull (see FIGHT_RULES.heavyPullMs). */
   heavyPull?: boolean;
   stages: readonly FightStage[];
@@ -482,7 +488,7 @@ function precise(
   const opened = s.counterRound !== round && s.exposure === null;
   if (opened) {
     s.counterRound = round;
-    s.jamCredit = 1;
+    if (!c.extra) s.jamCredit = 1;
     s.exposure = { lane: s.lane, from: at, until: at + c.windowMs, damage: c.damage, stun: false, counter: true };
   }
   events.push({ type: 'perfect', defense, opened });
@@ -619,8 +625,14 @@ function currentStage(def: FightDefinition, s: FightState): FightStage {
 
 function startMove(def: FightDefinition, s: FightState): void {
   const stage = currentStage(def, s);
+  const next = stage.cycle[s.cycleIndex % stage.cycle.length]!;
+  // With extra counters, a jam waits for an open weak point to close instead of replacing it.
+  if (next.kind === 'jam' && def.counter?.extra && s.exposure) {
+    s.nextMoveAt = s.exposure.until;
+    return;
+  }
   if (s.cycleIndex === 0) s.round += 1;
-  const move = stage.cycle[s.cycleIndex % stage.cycle.length]!;
+  const move = next;
   s.cycleIndex = (s.cycleIndex + 1) % stage.cycle.length;
   const round = s.round;
   const t = s.t;
@@ -658,5 +670,5 @@ function startMove(def: FightDefinition, s: FightState): void {
       duration = move.ms;
       break;
   }
-  s.nextMoveAt = t + duration + stage.gapMs;
+  s.nextMoveAt = move.kind === 'paper' && move.thenMs !== undefined ? t + move.thenMs : t + duration + stage.gapMs;
 }
