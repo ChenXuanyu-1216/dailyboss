@@ -44,7 +44,7 @@ An open-source browser game that turns everyday frustrations into boss fights.
 - 修复：手动切换「简化显示」时误报「3D 渲染中断」。
 - GitHub Pages 部署：迭代 5 与复审修复已随 [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9) 合入 `main`；[CI 与 Pages 部署](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) 于 2026-11-16 成功。售货机关卡（模拟、可玩界面、触屏与 3D、3D 美术）随 PR #11–#14 合入 `main`，2026-11-23 检查时线上站点已包含，可用 `?level=vending-machine` 进入。该流程测试生产构建后发布同一份 `dist/`，不等同于线上浏览器回归测试。
 
-**尚未完成**：请新玩家（包括试玩 #6 的朋友）再试一次、动画人工验收；2026-12-02 线上地址返回 404，需要修复。详见 [开发路线](docs/ROADMAP.md)。
+**MVP 已完成**（2026-12-03）。**尚未完成**：请新玩家（包括试玩 #6 的朋友）再试一次、动画人工验收。详见 [开发路线](docs/ROADMAP.md)。
 
 ### 运行
 
@@ -203,10 +203,9 @@ First runnable version. Level 1, "Printer From Hell" (地狱打印机), is fully
 - Fixed: manually switching to the simplified display no longer reports a false "3D rendering interrupted" warning.
 - GitHub Pages deployment: Iteration 5 and its review fixes merged into `main` through [PR #9](https://github.com/ChenXuanyu-1216/dailyboss/pull/9). [CI and the Pages deployment](https://github.com/ChenXuanyu-1216/dailyboss/actions/runs/43899974068) succeeded on 2026-11-16. The vending machine level (simulation, playable UI, touch and 3D, 3D art) merged into `main` through PRs #11–#14; a check on 2026-11-23 found it on the live site, reachable with `?level=vending-machine`. The workflow tests the production build and publishes that same `dist/`; this is not a browser regression run against the live site.
 
-**Not done yet:**
+**The MVP was marked complete on 2026-12-03.** Not done yet:
 - a retry by new players (including the friend from playtest #6);
-- manual approval of the animations;
-- the live address returned a 404 on 2026-12-02 and needs fixing. See the [roadmap](docs/ROADMAP.md).
+- manual approval of the animations. See the [roadmap](docs/ROADMAP.md).
 
 ### Running it
 
