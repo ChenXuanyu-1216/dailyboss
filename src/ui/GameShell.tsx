@@ -265,7 +265,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
   }, [turnCount, lastCost, reducedMotion, fightFull]);
 
   const feedback = describeLastTurn(level, state);
-  const scene = sceneCopy(level.sceneId);
+  const scene = sceneCopy(level.sceneId, level.labels);
   const statusText = state.outcome ? scene.status[state.outcome] : phase.title;
   const sceneProps: SceneProps = {
     cue: phase.cue,
