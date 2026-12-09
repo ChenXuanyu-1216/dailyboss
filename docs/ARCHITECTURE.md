@@ -1,4 +1,4 @@
-# 架构基线（协议 v0.1 / v0.2）
+# 架构基线（协议 v0.1–v0.5）
 
 ## 目标
 
@@ -85,6 +85,8 @@ React 派发用户事件；界面与场景消费同一份状态。动画完成�
 
 ## 内容协议
 
+> 写关卡请看 [关卡作者指南](LEVELS.md)：字段一览、可用的场景／cue／战斗／插画、每场战斗的固定文字，以及 `npm run check-level`。本节记录协议本身与各版本的增量。
+
 关卡字段：schemaVersion、id、title、objective、sceneId、initialPatience、initialPhaseId、phases、endings。首版 schemaVersion 为 "0.1"。
 
 - Phase：id、title、description、cue、actions。
@@ -126,12 +128,24 @@ React 派发用户事件；界面与场景消费同一份状态。动画完成�
 - 没有 `intro` 的关卡不显示开场剧情，标题画面用 `objective` 代替简介。
 - `intro` 出现在 v0.1–v0.3 文件中按未知字段拒绝。
 
+### v0.5 增量字段（迭代 8，格式测试）
+
+`schemaVersion` 可为 `"0.5"`。v0.5 文件可以使用全部 v0.4 字段，另外：
+
+- Level `listed`（可选，布尔）：`false` 时关卡不出现在标题画面的副本列表里，仍可通过 `?level=<id>` 打开；打开时临时出现在列表末尾，但不会被记成「上次选的副本」。默认出现。
+- Level `labels`（可选）：`{ device?, delivered?, status?: { perfect?, normal?, failure? } }`，替换场景对机器的叫法（`src/ui/copy.ts` 的 `SceneCopy`），每一项单独回退到场景的叫法。简化显示的无障碍名称仍属于场景。
+- 两者出现在 v0.1–v0.4 文件中按未知字段拒绝。
+
+关卡由 `src/app/levels.ts` 自动发现：`content/levels/*.json` 中的每个文件都会被加载，文件名必须等于 `id`，默认关卡排第一，其余按 ID 排序。`npm run check-level` 用同一个校验器检查任意文件。
+
 ## 固定运行接口
 
 ```ts
 type GameEvent =
   | { type: 'ACT'; actionId: string; skill?: 'success' | 'fail' }
-  | { type: 'HIT'; attack: 'paper' | 'toner' | 'pinch' } // v0.3；pinch 为迭代 5 的重拽夹手
+  | { type: 'HIT'; attack: HitKind } // v0.3
+  // HitKind = 'paper' | 'toner' | 'pinch'（三通道，pinch 为迭代 5 的重拽夹手）
+  //         | 'coins' | 'soda' | 'hop' | 'rattle' | 'topple'（开放场地，Boss #2）
   | { type: 'FIGHT_WON' } // v0.3
   | { type: 'RESTART'; phaseId?: string }; // phaseId：从该阶段开始新一局（Boss 练习），未知 ID 回到初始阶段
 type Outcome = 'perfect' | 'normal' | 'failure';
@@ -173,6 +187,7 @@ transition(level: LevelDefinition, state: GameState, event: GameEvent): GameStat
 | --- | --- |
 | 文案、行动、阶段、消耗和路径 | JSON，须通过协议校验 |
 | 模型、配色、灯光和演出 | 场景组件与资源 |
+| 新关卡（复用现有场景与战斗） | 只需 `content/levels/<id>.json`，见 [LEVELS.md](LEVELS.md) |
 | 复用玩法的新 Boss | 新 JSON、新场景与注册项 |
 | 新的技巧判定类型 | `SkillType`、校验、`src/ui/skills.ts` 与 `SkillChallenge`；引擎只看结果，无需改动 |
 | 新的战斗或调整战斗数值 | `src/game/fights.ts`（登记即可被 JSON 引用），并在 tests/fight.test.ts 的平衡测试中验证 |
