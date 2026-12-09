@@ -13,7 +13,7 @@ import { ArenaFight } from './ArenaFight';
 import { useSoundOn } from './audio';
 import { Backdrop, backdropMood, backdropMotion } from './Backdrop';
 import { BossHud } from './BossHud';
-import { INTENSITY_LABEL, UI, sceneCopy } from './copy';
+import { INTENSITY_LABEL, UI, levelSceneCopy } from './copy';
 import { describeLastTurn } from './feedback';
 import { FightArena } from './FightArena';
 import { IntroSequence } from './IntroSequence';
@@ -266,7 +266,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
   }, [turnCount, lastCost, reducedMotion, fightFull]);
 
   const feedback = describeLastTurn(level, state);
-  const scene = sceneCopy(level.sceneId, level.labels);
+  const scene = levelSceneCopy(level);
   const statusText = state.outcome ? scene.status[state.outcome] : phase.title;
   const sceneProps: SceneProps = {
     cue: phase.cue,

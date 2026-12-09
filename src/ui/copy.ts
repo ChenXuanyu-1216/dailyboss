@@ -1,5 +1,5 @@
 import type { ArenaAbility, ArenaAttack } from '../game/arena';
-import type { HitKind, Intensity, LevelLabels, Outcome } from '../game/contracts';
+import type { HitKind, Intensity, LevelDefinition, LevelLabels, Outcome } from '../game/contracts';
 
 /**
  * Framework-level interface copy (labels shared by every level).
@@ -253,6 +253,11 @@ const SCENE_COPY: Record<string, SceneCopy> = {
     delivered: '出货成功',
   },
 };
+
+/** The wording a level shows for its machine: its scene's, with the level's `labels` applied. */
+export function levelSceneCopy(level: Pick<LevelDefinition, 'sceneId' | 'labels'>): SceneCopy {
+  return sceneCopy(level.sceneId, level.labels);
+}
 
 /** The scene's wording, with a level's v0.5 `labels` (if any) replacing it field by field. */
 export function sceneCopy(sceneId: string, labels?: LevelLabels): SceneCopy {

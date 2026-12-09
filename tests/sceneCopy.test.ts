@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sceneCopy } from '../src/ui/copy';
+import { levelSceneCopy, sceneCopy } from '../src/ui/copy';
 
 const VENDING_STATUS = { perfect: '出货完成', normal: '出货完成（有点凹）', failure: '待机' };
 
@@ -35,5 +35,17 @@ describe('sceneCopy', () => {
 
     const normal = sceneCopy('vending', { status: { normal: 'X' } });
     expect(normal.status).toEqual({ ...VENDING_STATUS, normal: 'X' });
+  });
+});
+
+describe('levelSceneCopy (review #6)', () => {
+  it("passes a level's labels through to the scene wording", () => {
+    const copy = levelSceneCopy({ sceneId: 'vending', labels: { device: '冷饮机状态' } });
+    expect(copy.device).toBe('冷饮机状态');
+    expect(copy.delivered).toBe('出货成功');
+  });
+
+  it('a level without labels gets the scene wording', () => {
+    expect(levelSceneCopy({ sceneId: 'printer' })).toEqual(sceneCopy('printer'));
   });
 });
