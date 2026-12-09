@@ -169,13 +169,51 @@ Built first because it is the checker harness for the blind run in Task 2. The a
   7. Intro art.
   8. How to check a file, add it, and open it by link (`?level=<id>`). Unlisted levels.
   9. Common checker errors and what they mean.
-  Add whatever Task 3 confirmed as doc fixes.
+  Triage additions:
+  - In section 5, for every fight, its fixed on-screen text: `copy.briefing`, `copy.progress` (health-bar label) and its stage titles, with the note that a level can't change them.
+  - In section 4, each scene's title-card portrait and its sign (printer: none; vending: 「冰镇饮料」), and its default result wording (`device`, `delivered`, `status`) that `labels` can replace.
+  - In `ARCHITECTURE.md`, update the `GameEvent`/`HitKind` sample to the current union. The guide test also asserts that every fight's `copy.briefing` appears in `docs/LEVELS.md`.
 - [ ] **Step 4: Verify the example.** Save section 2's JSON to the scratchpad and run `npm run check-level -- <path>`. Expected: `通过：…`. Then run the guide test. Expected: PASS.
 - [ ] **Step 5: Commit** `docs: author guide for writing levels, ARCHITECTURE v0.5`.
 
 ### Task 7: Triage fixes
 
-Filled in by Task 3 Step 3 as subtasks 7a, 7b and so on, one per confirmed small fix not covered by Tasks 4–6. If the triage confirms none, this task is skipped and the report says so.
+Triage (approved 2026-12-09) confirmed three code fixes, plus two doc fixes that were added to Task 6 Step 3 (each fight's fixed on-screen text, and the stale `GameEvent`/`HitKind` sample in `ARCHITECTURE.md`).
+
+#### 7a: `check-level` summarises a passing level
+
+**Files:** Modify `src/app/checkLevel.ts`. Test: `tests/checkLevel.test.ts`.
+**Interfaces:** Consumes `getFight` (`src/game/fights.ts`) and `getArenaFight` (`src/game/arenaFights.ts`). `CheckReport` is unchanged.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `summarises each phase with its cue and fight`: for vending, the lines contain `- pay（吞币）cue=pay 战斗 vending-pay` (and the same shape for `change` and `boss`).
+  - `marks branches`: for the fixture `tests/fixtures/printer-v0.2.json`, some line starts with `- ` and contains `分支：`, and names both of the targets a skill action can lead to.
+  - `prints the fixed text each fight shows`: the lines contain `  战斗说明：` followed by `getArenaFight('vending-pay')!.copy.briefing`, a line `  血条：` containing `要回货款`, and a line `  形态：` containing `扣款成功`.
+- [ ] **Step 2: Run** `npx vitest run tests/checkLevel.test.ts`. Expected: the new tests FAIL.
+- [ ] **Step 3: Implement.** After the 通过 line, write one line per phase: `- <id>（<title>）cue=<cue>`, then ` 战斗 <fight id>` for fight phases or ` 行动 <n> 个` for action phases. When a phase has more than one distinct target, add ` 分支：<target list>`, where a target is a phase id or `结算`. Under each fight phase add the indented lines `  战斗说明：<copy.briefing>`, `  血条：<copy.progress>`, `  形态：<stage titles joined by 、>`, and `  （以上文字属于战斗本身，关卡 JSON 改不了）`.
+- [ ] **Step 4: Run** the tests. Expected: PASS. Then `npm run check-level`. Expected: both levels print their summaries.
+- [ ] **Step 5: Commit** `feat: check-level summarises phases, branches and each fight's fixed text`.
+
+#### 7b: vending result screen says 拔掉电源, not 打断更新
+
+**Files:** Modify `src/ui/runStats.ts`, `src/ui/copy.ts`, `src/ui/ResultPanel.tsx`. Test: `tests/runStats.test.ts`, `tests/resultPanel.test.ts`.
+**Interfaces:** `RunStats` gains `unplugs: number` (arena plug pulls). `interrupts` keeps counting only lane-fight interrupts. Adds `UI.statUnplugs(n)` → `拔掉电源 ×${n}`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `arena interrupts count as unplugs`: `addArenaFrame` with an `interrupt` event → `unplugs === 1`, `interrupts === 0`.
+  - `the result panel shows 拔掉电源 for unplugs`: rendered with `unplugs: 2, interrupts: 0` → it contains `拔掉电源 ×2` and not `打断更新`.
+- [ ] **Step 2: Run** `npx vitest run tests/runStats.test.ts tests/resultPanel.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement** the counting change, the copy entry and the panel line (shown when `unplugs > 0`, in the same `result__moves` paragraph).
+- [ ] **Step 4: Run** `npm test`. Expected: PASS.
+- [ ] **Step 5: Commit** `fix: vending result screen counts pulled plugs, not printer updates`.
+
+#### 7c: the hard-version rule applies to listed levels only
+
+**Files:** Modify `tests/difficulty.test.ts`.
+
+- [ ] **Step 1: Change the test.** `every listed level's boss fight has a hard version…` iterates over `listedLevelIds()` instead of `Object.keys(LEVEL_SOURCES)`. Add `a level whose boss has no hard version still loads`: the fixture `tests/fixtures/unlisted-v0.5.json`, which has no fight, validates, and `hasHardVariant` is false for all its phases.
+- [ ] **Step 2: Run** `npx vitest run tests/difficulty.test.ts`. Expected: PASS. This is a test-scope change, so there's nothing to see fail first: the rule now matches what the game does, since GameShell already hides hard mode when `hasHardVariant` is false.
+- [ ] **Step 3: Commit** `test: hard-version rule covers listed levels only`.
 
 ### Task 8: The third level
 
