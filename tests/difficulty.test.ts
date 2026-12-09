@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getArenaFight } from '../src/game/arenaFights';
 import { HARD_VARIANTS, fightIdFor, fightKind, hasHardVariant } from '../src/game/fightCatalog';
 import { getFight } from '../src/game/fights';
-import { listedLevelIds, loadLevel } from '../src/app/levels';
+import { LEVEL_SOURCES, listedLevelIds, loadLevel } from '../src/app/levels';
 import { validateLevel } from '../src/game/validateLevel';
 import { SCENE_CATALOG } from '../src/scenes/catalog';
 import unlistedJson from './fixtures/unlisted-v0.5.json';
@@ -30,13 +30,20 @@ describe('hard variants (iteration 7)', () => {
 
   // Listed levels are the campaign, so each offers hard mode. An unlisted level may have a boss with
   // no hard version (or no boss fight at all): the game then simply doesn't offer hard mode.
-  it("every listed level's boss fight has a hard version, and no level names one directly", () => {
+  it("every listed level's boss fight has a hard version", () => {
     for (const levelId of listedLevelIds()) {
       const r = loadLevel(levelId);
       if (!r.ok) throw new Error(levelId);
       const fights = r.value.phases.flatMap((p) => (p.fight ? [{ id: p.fight.id, boss: p.intensity === 'critical' }] : []));
       expect(fights.filter((f) => f.boss && hasHardVariant(f.id)), levelId).toHaveLength(1);
-      for (const f of fights) expect(Object.values(HARD_VARIANTS)).not.toContain(f.id);
+    }
+  });
+
+  it('no level file names a hard version directly, listed or not', () => {
+    for (const levelId of Object.keys(LEVEL_SOURCES)) {
+      const r = loadLevel(levelId);
+      if (!r.ok) throw new Error(levelId);
+      for (const p of r.value.phases) if (p.fight) expect(Object.values(HARD_VARIANTS), levelId).not.toContain(p.fight.id);
     }
   });
 
