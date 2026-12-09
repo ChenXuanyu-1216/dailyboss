@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { initialLevelId, searchWithLevel } from '../src/app/levelChoice';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LEVEL_STORAGE_KEY, initialLevelId, rememberLevel, searchWithLevel } from '../src/app/levelChoice';
 import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels, listedLevelIds, loadLevel, parseLevelSource, pickerLevels } from '../src/app/levels';
 import { validateLevel } from '../src/game/validateLevel';
 import { SCENE_CATALOG } from '../src/scenes/catalog';
@@ -104,5 +104,34 @@ describe('a level file that is not valid JSON (review #1)', () => {
   it('parses a valid source like loadLevel does', () => {
     const r = parseLevelSource('unlisted-v0.5', JSON.stringify(unlistedJson));
     expect(r.ok).toBe(true);
+  });
+});
+
+describe('rememberLevel (review #2)', () => {
+  function fakeWindow() {
+    const store = new Map<string, string>();
+    const replaced: string[] = [];
+    vi.stubGlobal('window', {
+      localStorage: { setItem: (k: string, v: string) => store.set(k, v), getItem: (k: string) => store.get(k) ?? null },
+      location: { href: 'http://localhost/?render=simple' },
+      history: { state: null, replaceState: (_s: unknown, _t: string, url: URL) => replaced.push(String(url)) },
+    });
+    return { store, replaced };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stores a listed level and puts it in the address bar', () => {
+    const { store, replaced } = fakeWindow();
+    rememberLevel('vending-machine', true);
+    expect(store.get(LEVEL_STORAGE_KEY)).toBe('vending-machine');
+    expect(replaced.at(-1)).toContain('level=vending-machine');
+  });
+
+  it('keeps the last listed pick when an unlisted level is chosen, but still updates the address', () => {
+    const { store, replaced } = fakeWindow();
+    rememberLevel('vending-machine', true);
+    rememberLevel('morning-coffee', false);
+    expect(store.get(LEVEL_STORAGE_KEY)).toBe('vending-machine');
+    expect(replaced.at(-1)).toContain('level=morning-coffee');
   });
 });

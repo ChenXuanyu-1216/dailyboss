@@ -26,7 +26,7 @@ export function App() {
   const levels = useMemo(() => listLevels(levelId), [levelId]);
 
   const chooseLevel = useCallback((id: string) => {
-    rememberLevel(id);
+    rememberLevel(id, listedLevelIds().includes(id));
     setVisit((v) => v + 1);
     setLevelId(id);
   }, []);
