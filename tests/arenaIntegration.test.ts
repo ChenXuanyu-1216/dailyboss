@@ -79,12 +79,12 @@ describe('engine with arena hits', () => {
 });
 
 describe('arena run statistics', () => {
-  it('tallies hits, clanks, weak hits, heals and interrupts', () => {
+  it('tallies hits, clanks, weak hits, heals and pulled plugs', () => {
     const s = emptyStats();
     addArenaFrame(s, [{ type: 'hit', attack: 'coins' }, { type: 'clank' }, { type: 'whiff' }], 16);
     addArenaFrame(s, [{ type: 'damage', amount: 6, weak: true }, { type: 'damage', amount: 1, weak: false }], 16);
     addArenaFrame(s, [{ type: 'heal', amount: 0 }, { type: 'heal', amount: 4 }, { type: 'interrupt' }], 16);
-    expect(s).toMatchObject({ fightMs: 48, clanks: 1, whiffs: 1, weakHits: 1, heals: 1, interrupts: 1 });
+    expect(s).toMatchObject({ fightMs: 48, clanks: 1, whiffs: 1, weakHits: 1, heals: 1, unplugs: 1, interrupts: 0 });
     expect(s.hits.coins).toBe(1);
     expect(totalHits(s)).toBe(1);
   });

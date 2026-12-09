@@ -181,6 +181,7 @@ export const UI = {
   statPerfects: (n: number) => `极限防御 ×${n}`,
   statHeavy: (n: number) => `重拽 ×${n}`,
   statInterrupts: (n: number) => `打断更新 ×${n}`,
+  statUnplugs: (n: number) => `拔掉电源 ×${n}`,
   assistNotRecorded: '本局开过辅助模式，不计入最佳成绩。',
   bossPractice: 'Boss 练习',
   bossPracticeHint: '直接挑战最终 Boss，不用重打热身战',

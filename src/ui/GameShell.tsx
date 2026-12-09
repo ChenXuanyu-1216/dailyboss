@@ -190,6 +190,7 @@ export function GameShell({ level, levels = [], onChooseLevel, levelSwitched = f
       perfects: st.perfects,
       heavyPulls: st.heavyPulls,
       interrupts: st.interrupts,
+      unplugs: st.unplugs,
       tip,
     });
     // Only when the outcome appears; records/mode/hard are read as they were at that moment.

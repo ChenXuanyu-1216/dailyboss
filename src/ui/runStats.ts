@@ -16,7 +16,10 @@ export interface RunStats {
   missed: number;
   /** Charges that finished and healed the printer. */
   heals: number;
+  /** Lane fights: update charges interrupted with reset. */
   interrupts: number;
+  /** Arena: maintenance charges interrupted by pulling the plug. */
+  unplugs: number;
   /** Precise dodges and blocks. */
   perfects: number;
   /** Damage dealt through counters. */
@@ -36,6 +39,7 @@ export function emptyStats(): RunStats {
     missed: 0,
     heals: 0,
     interrupts: 0,
+    unplugs: 0,
     perfects: 0,
     counters: 0,
     heavyPulls: 0,
@@ -66,7 +70,7 @@ export function addArenaFrame(stats: RunStats, events: readonly ArenaEvent[], dt
         if (e.amount > 0) stats.heals += 1;
         break;
       case 'interrupt':
-        stats.interrupts += 1;
+        stats.unplugs += 1;
         break;
       case 'damage':
         if (e.weak) stats.weakHits += 1;
