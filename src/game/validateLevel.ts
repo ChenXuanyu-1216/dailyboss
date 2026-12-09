@@ -14,6 +14,7 @@ import {
   type IntroBeat,
   type IntroDefinition,
   type LevelDefinition,
+  type LevelLabels,
   type Outcome,
   type PhaseDefinition,
   type Result,
@@ -27,12 +28,13 @@ import {
 import { ALL_FIGHT_IDS } from './fightCatalog';
 
 /**
- * Runtime validation for level JSON (protocol v0.1 to v0.4).
+ * Runtime validation for level JSON (protocol v0.1 to v0.5).
  *
  * Guarantees when `ok`:
  * - supported schemaVersion; no unknown fields at any level (newer fields only in newer files)
  * - every phase has either a non-empty `actions` list or (v0.3) a registered `fight`, never both
  * - (v0.4) an optional `intro` has a tagline and 1–6 beats, each with text and an optional known `art`
+ * - (v0.5) optional `listed` is a boolean; optional `labels` has only known keys with non-empty strings
  * - non-empty strings, positive integer initialPatience, non-negative integer costs
  * - unique phase IDs, unique action IDs within a phase
  * - initial phase and every phase target (including skill `onFail` and fight targets) exist
@@ -56,6 +58,8 @@ const LEVEL_KEYS = [
   'endings',
 ] as const;
 const LEVEL_KEYS_V04 = [...LEVEL_KEYS, 'intro'] as const;
+const LEVEL_KEYS_V05 = [...LEVEL_KEYS_V04, 'listed', 'labels'] as const;
+const LABEL_KEYS = ['device', 'delivered', 'status'] as const;
 const INTRO_KEYS = ['tagline', 'beats'] as const;
 const BEAT_KEYS = ['text', 'art'] as const;
 const PHASE_KEYS_V01 = ['id', 'title', 'description', 'cue', 'actions'] as const;
@@ -119,6 +123,17 @@ function readString(c: Collector, obj: Obj, key: string, path: string): string |
   if (v.trim() === '') {
     c.add('invalid-value', p, '不能为空字符串。');
     return undefined;
+  }
+  return v;
+}
+
+/** Reads an optional boolean. Returns `null` on error, `undefined` when absent. */
+function readOptionalBoolean(c: Collector, obj: Obj, key: string, path: string): boolean | undefined | null {
+  if (!(key in obj)) return undefined;
+  const v = obj[key];
+  if (typeof v !== 'boolean') {
+    c.add('invalid-type', join(path, key), `应为布尔值，实际为 ${describe(v)}。`);
+    return null;
   }
   return v;
 }
@@ -255,6 +270,39 @@ function readFight(c: Collector, raw: unknown, path: string): FightRef | undefin
   const feedback = readOptionalString(c, raw, 'feedback', path);
   if (id === undefined || !ALL_FIGHT_IDS.includes(id) || !target || feedback === null) return undefined;
   return { id, target, ...(feedback !== undefined ? { feedback } : {}) };
+}
+
+/** v0.5 `labels`. Returns undefined on any error. */
+function readLabels(c: Collector, raw: unknown, path: string): LevelLabels | undefined {
+  if (!isObject(raw)) {
+    c.add('invalid-type', path, `应为对象，实际为 ${describe(raw)}。`);
+    return undefined;
+  }
+  const before = c.errors.length;
+  checkKeys(c, raw, LABEL_KEYS, path);
+  const device = readOptionalString(c, raw, 'device', path);
+  const delivered = readOptionalString(c, raw, 'delivered', path);
+  let status: Partial<Record<Outcome, string>> | undefined;
+  if ('status' in raw) {
+    const sp = join(path, 'status');
+    const rs = raw.status;
+    if (!isObject(rs)) {
+      c.add('invalid-type', sp, `应为对象，实际为 ${describe(rs)}。`);
+    } else {
+      checkKeys(c, rs, OUTCOMES, sp);
+      status = {};
+      for (const outcome of OUTCOMES) {
+        const v = readOptionalString(c, rs, outcome, sp);
+        if (typeof v === 'string') status[outcome] = v;
+      }
+    }
+  }
+  if (c.errors.length > before) return undefined;
+  return {
+    ...(typeof device === 'string' ? { device } : {}),
+    ...(typeof delivered === 'string' ? { delivered } : {}),
+    ...(status ? { status } : {}),
+  };
 }
 
 function readIntro(c: Collector, raw: unknown, path: string): IntroDefinition | undefined {
@@ -588,7 +636,12 @@ export function validateLevel(input: unknown, scenes: SceneCatalog): Result<Leve
   }
   const schemaVersion = version as SchemaVersion;
 
-  checkKeys(c, input, atLeast(schemaVersion, '0.4') ? LEVEL_KEYS_V04 : LEVEL_KEYS, '');
+  checkKeys(
+    c,
+    input,
+    atLeast(schemaVersion, '0.5') ? LEVEL_KEYS_V05 : atLeast(schemaVersion, '0.4') ? LEVEL_KEYS_V04 : LEVEL_KEYS,
+    '',
+  );
   const id = readString(c, input, 'id', '');
   const title = readString(c, input, 'title', '');
   const objective = readString(c, input, 'objective', '');
@@ -633,6 +686,9 @@ export function validateLevel(input: unknown, scenes: SceneCatalog): Result<Leve
   const endings = readEndings(c, input, '');
   const intro =
     atLeast(schemaVersion, '0.4') && 'intro' in input ? (readIntro(c, input.intro, 'intro') ?? null) : undefined;
+  const v05 = atLeast(schemaVersion, '0.5');
+  const listed = v05 ? readOptionalBoolean(c, input, 'listed', '') : undefined;
+  const labels = v05 && 'labels' in input ? (readLabels(c, input.labels, 'labels') ?? null) : undefined;
 
   if (phasesOk && initialPhaseId !== undefined) checkGraph(c, phases, initialPhaseId);
 
@@ -645,7 +701,9 @@ export function validateLevel(input: unknown, scenes: SceneCatalog): Result<Leve
     initialPatience === undefined ||
     initialPhaseId === undefined ||
     !endings ||
-    intro === null
+    intro === null ||
+    listed === null ||
+    labels === null
   ) {
     return { ok: false, errors: c.errors };
   }
@@ -663,6 +721,8 @@ export function validateLevel(input: unknown, scenes: SceneCatalog): Result<Leve
       phases,
       endings,
       ...(intro ? { intro } : {}),
+      ...(typeof listed === 'boolean' ? { listed } : {}),
+      ...(labels ? { labels } : {}),
     }),
   };
 }

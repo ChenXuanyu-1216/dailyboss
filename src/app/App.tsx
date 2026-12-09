@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ConfigErrorView } from '../ui/ConfigErrorView';
 import { GameShell } from '../ui/GameShell';
 import { initialLevelId, readStoredLevel, rememberLevel } from './levelChoice';
-import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels, loadLevel } from './levels';
+import { DEFAULT_LEVEL_ID, listLevels, listedLevelIds, loadLevel } from './levels';
 
 function startingLevelId(): string {
   let search = '';
@@ -11,7 +11,7 @@ function startingLevelId(): string {
   } catch {
     // ignore
   }
-  return initialLevelId(search, readStoredLevel(), Object.keys(LEVEL_SOURCES), DEFAULT_LEVEL_ID);
+  return initialLevelId(search, readStoredLevel(), listedLevelIds(), DEFAULT_LEVEL_ID);
 }
 
 export function App() {
@@ -22,7 +22,8 @@ export function App() {
    */
   const [visit, setVisit] = useState(0);
   const result = useMemo(() => loadLevel(levelId), [levelId]);
-  const levels = useMemo(listLevels, []);
+  // The open level joins the picker when it is unlisted (opened by link), so the picker shows it.
+  const levels = useMemo(() => listLevels(levelId), [levelId]);
 
   const chooseLevel = useCallback((id: string) => {
     rememberLevel(id);

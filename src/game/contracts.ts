@@ -12,13 +12,16 @@
  *       beats played before the first phase. No effect on rules.
  * Boss #2: a phase's `fight.id` may also name an open-arena fight (src/game/arena.ts). Same shape
  *       and the same engine events, no new fields, so no new version.
+ * v0.5: additive — optional level `listed` (false keeps the level out of the title-screen picker;
+ *       it still opens by `?level=` link) and `labels` (the level's own wording for the machine,
+ *       replacing its scene's). No effect on rules.
  */
 
 import type { ArenaAttack } from './arena';
 import type { AttackKind } from './fight';
 
 /** Oldest first: a field introduced in one version is allowed in every later one. */
-export const SUPPORTED_SCHEMA_VERSIONS = ['0.1', '0.2', '0.3', '0.4'] as const;
+export const SUPPORTED_SCHEMA_VERSIONS = ['0.1', '0.2', '0.3', '0.4', '0.5'] as const;
 export type SchemaVersion = (typeof SUPPORTED_SCHEMA_VERSIONS)[number];
 
 // ---------------------------------------------------------------------------
@@ -110,6 +113,20 @@ export interface LevelDefinition {
   endings: Readonly<Record<Outcome, EndingDefinition>>;
   /** v0.4: title-screen tagline and opening story. Levels without one go straight to play. */
   intro?: IntroDefinition;
+  /** v0.5: `false` leaves the level out of the title-screen picker. Absent means listed. */
+  listed?: boolean;
+  /** v0.5: the level's own wording for the machine; each field falls back to the scene's. */
+  labels?: LevelLabels;
+}
+
+/** v0.5: wording that otherwise comes from the scene (src/ui/copy.ts). */
+export interface LevelLabels {
+  /** Label of the panel that shows the machine, e.g. "打印机状态". */
+  device?: string;
+  /** Heading of the "what you got" slip on the results screen, e.g. "打印成功". */
+  delivered?: string;
+  /** Short state word in the device status strip once the run ends. */
+  status?: Partial<Record<Outcome, string>>;
 }
 
 /**

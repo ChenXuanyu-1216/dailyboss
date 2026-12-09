@@ -1,6 +1,10 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { initialLevelId, searchWithLevel } from '../src/app/levelChoice';
-import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels } from '../src/app/levels';
+import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels, listedLevelIds, loadLevel, pickerLevels } from '../src/app/levels';
+import { validateLevel } from '../src/game/validateLevel';
+import { SCENE_CATALOG } from '../src/scenes/catalog';
+import unlistedJson from './fixtures/unlisted-v0.5.json';
 
 const KNOWN = ['printer-from-hell', 'vending-machine'];
 
@@ -40,11 +44,49 @@ describe('searchWithLevel', () => {
   });
 });
 
+function unlistedFixture() {
+  const r = validateLevel(structuredClone(unlistedJson), SCENE_CATALOG);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  return r.value;
+}
+
+describe('level discovery', () => {
+  const files = readdirSync('content/levels')
+    .filter((n) => n.endsWith('.json'))
+    .map((n) => n.slice(0, -'.json'.length));
+
+  it('discovers every file in content/levels, default first, the rest sorted', () => {
+    const rest = files.filter((id) => id !== DEFAULT_LEVEL_ID).sort();
+    expect(Object.keys(LEVEL_SOURCES)).toEqual([DEFAULT_LEVEL_ID, ...rest]);
+  });
+
+  it.each(files)('%s passes the checker and is named after its id', (id) => {
+    const r = loadLevel(id);
+    expect(r.ok ? 'ok' : r.errors).toBe('ok');
+  });
+});
+
 describe('listLevels', () => {
-  it('lists every shipped level in registry order, default first', () => {
+  it('shows listed levels only, default first, printer then vending machine', () => {
     const levels = listLevels();
-    expect(levels.map((l) => l.id)).toEqual(Object.keys(LEVEL_SOURCES));
+    expect(levels.map((l) => l.id)).toEqual(listedLevelIds());
     expect(levels[0]?.id).toBe(DEFAULT_LEVEL_ID);
-    expect(levels.map((l) => l.title)).toEqual(['地狱打印机', '吞币售货机']);
+    expect(levels.slice(0, 2).map((l) => l.title)).toEqual(['地狱打印机', '吞币售货机']);
+    expect(levels.every((l) => l.listed !== false)).toBe(true);
+  });
+
+  it('ignores an id that fails to load', () => {
+    expect(listLevels('does-not-exist').map((l) => l.id)).toEqual(listLevels().map((l) => l.id));
+  });
+
+  it('pickerLevels appends an open unlisted level', () => {
+    const listed = listLevels();
+    const open = unlistedFixture();
+    expect(pickerLevels(listed, open)).toEqual([...listed, open]);
+    expect(pickerLevels(listed, listed[1]!)).toEqual(listed);
+  });
+
+  it('initialLevelId ignores a stored unlisted level', () => {
+    expect(initialLevelId('', 'unlisted-v0.5', listedLevelIds(), DEFAULT_LEVEL_ID)).toBe(DEFAULT_LEVEL_ID);
   });
 });
