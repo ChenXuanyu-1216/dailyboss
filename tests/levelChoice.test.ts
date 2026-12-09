@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { initialLevelId, searchWithLevel } from '../src/app/levelChoice';
-import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels, listedLevelIds, loadLevel, pickerLevels } from '../src/app/levels';
+import { DEFAULT_LEVEL_ID, LEVEL_SOURCES, listLevels, listedLevelIds, loadLevel, parseLevelSource, pickerLevels } from '../src/app/levels';
 import { validateLevel } from '../src/game/validateLevel';
 import { SCENE_CATALOG } from '../src/scenes/catalog';
 import unlistedJson from './fixtures/unlisted-v0.5.json';
@@ -88,5 +88,21 @@ describe('listLevels', () => {
 
   it('initialLevelId ignores a stored unlisted level', () => {
     expect(initialLevelId('', 'unlisted-v0.5', listedLevelIds(), DEFAULT_LEVEL_ID)).toBe(DEFAULT_LEVEL_ID);
+  });
+});
+
+describe('a level file that is not valid JSON (review #1)', () => {
+  it('fails on its own, naming its file, instead of breaking every level', () => {
+    const r = parseLevelSource('half-written', '{ "id": ');
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors[0]!.message).toContain('content/levels/half-written.json');
+      expect(r.errors[0]!.path).toBe('');
+    }
+  });
+
+  it('parses a valid source like loadLevel does', () => {
+    const r = parseLevelSource('unlisted-v0.5', JSON.stringify(unlistedJson));
+    expect(r.ok).toBe(true);
   });
 });

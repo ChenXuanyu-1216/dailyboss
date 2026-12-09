@@ -5,13 +5,16 @@ import { SCENE_CATALOG } from '../scenes/catalog';
 export const DEFAULT_LEVEL_ID = 'printer-from-hell';
 
 /**
- * Level content sources: every file in content/levels/, keyed by file name (which must equal the
- * level's id). Adding a level that uses existing scenes and fights = adding one JSON file there.
- * Order: the default level first, then the rest by id.
+ * Level content sources: the text of every file in content/levels/, keyed by file name (which must
+ * equal the level's id). Adding a level that uses existing scenes and fights = adding one JSON file
+ * there. Order: the default level first, then the rest by id.
+ *
+ * Read as raw text and parsed per level, so a half-written file fails on its own (with its file
+ * name) instead of breaking the build and every other level.
  */
-const FILES = import.meta.glob('../../content/levels/*.json', { eager: true, import: 'default' });
+const FILES = import.meta.glob<string>('../../content/levels/*.json', { eager: true, query: '?raw', import: 'default' });
 
-export const LEVEL_SOURCES: Readonly<Record<string, unknown>> = Object.fromEntries(
+export const LEVEL_SOURCES: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(FILES)
     .map(([path, json]) => [path.slice(path.lastIndexOf('/') + 1, -'.json'.length), json] as const)
     .sort(([a], [b]) => (a === DEFAULT_LEVEL_ID ? -1 : b === DEFAULT_LEVEL_ID ? 1 : a < b ? -1 : a > b ? 1 : 0)),
@@ -20,6 +23,26 @@ export const LEVEL_SOURCES: Readonly<Record<string, unknown>> = Object.fromEntri
 /** v0.5: a level is in the title-screen picker unless its file says `"listed": false`. */
 export function isListed(level: LevelDefinition): boolean {
   return level.listed !== false;
+}
+
+/** Parses and checks one level file's text. A JSON syntax error names the file it came from. */
+export function parseLevelSource(levelId: string, text: string): Result<LevelDefinition> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    return {
+      ok: false,
+      errors: [
+        {
+          code: 'invalid-type',
+          path: '',
+          message: `content/levels/${levelId}.json 不是合法的 JSON：${err instanceof Error ? err.message : String(err)}`,
+        },
+      ],
+    };
+  }
+  return validateLevel(parsed, SCENE_CATALOG);
 }
 
 export function loadLevel(levelId: string): Result<LevelDefinition> {
@@ -35,7 +58,7 @@ export function loadLevel(levelId: string): Result<LevelDefinition> {
       ],
     };
   }
-  const result = validateLevel(LEVEL_SOURCES[levelId], SCENE_CATALOG);
+  const result = parseLevelSource(levelId, LEVEL_SOURCES[levelId]!);
   if (result.ok && result.value.id !== levelId) {
     return {
       ok: false,
