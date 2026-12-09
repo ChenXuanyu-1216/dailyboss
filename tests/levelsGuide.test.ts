@@ -5,6 +5,8 @@ import { INTRO_ARTS, SKILL_TYPES, SUPPORTED_SCHEMA_VERSIONS } from '../src/game/
 import { ALL_FIGHT_IDS, HARD_VARIANTS } from '../src/game/fightCatalog';
 import { getFight } from '../src/game/fights';
 import { SCENE_CATALOG } from '../src/scenes/catalog';
+import { getPhaseIntensity } from '../src/game/engine';
+import { validateLevel } from '../src/game/validateLevel';
 
 // docs/LEVELS.md is what an outside author works from (the format test showed the code is not
 // theirs to read). It must name everything a level file can refer to, and each fight's fixed text.
@@ -36,5 +38,15 @@ describe('the author guide', () => {
         .map((s) => `${id}: ${s}`);
     });
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the guide's minimal example (review #3)", () => {
+  it('is a valid level that opens calm, not as a boss round', () => {
+    const text = readFileSync(GUIDE, 'utf8');
+    const json = text.match(/## 2\.[\s\S]*?```json\r?\n([\s\S]*?)```/)![1]!;
+    const r = validateLevel(JSON.parse(json), SCENE_CATALOG);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(getPhaseIntensity(r.value, r.value.initialPhaseId)).toBe('calm');
   });
 });

@@ -37,6 +37,7 @@
       "title": "打印机离线",
       "description": "打印机说它离线了，可它的灯明明亮着。",
       "cue": "offline",
+      "intensity": "calm",
       "actions": [
         { "id": "plug", "label": "插好 USB 线", "patienceCost": 0, "target": { "type": "resolve" } },
         { "id": "wait", "label": "再等等", "patienceCost": 1, "target": { "type": "phase", "id": "offline" } }
@@ -86,7 +87,7 @@
 | `fight` | 对象，可选 | 0.3 | 把这个阶段变成实时战斗：`{ id, target, feedback? }`。`id` 见第 5 节，`target` 是打赢后的去向。不能和 `actions` 同时出现。 |
 | `intensity` | 字符串，可选 | 0.2 | `calm`、`warning` 或 `critical`，决定界面的紧张程度（颜色、音乐、Boss 血条）。 |
 
-**`intensity` 不写时按阶段在 `phases` 数组里的位置推导**：第一个 `calm`，最后一个 `critical`，其余 `warning`。推导只看数组顺序，不看玩家实际走的路线，所以有分支的关卡建议每个阶段都写明。
+**`intensity` 不写时按阶段在 `phases` 数组里的位置推导**：第一个 `calm`，最后一个 `critical`，其余 `warning`；**只有一个阶段时它是 `critical`**（会显示 Boss 血条），所以单阶段的关卡请写明 `intensity`。推导只看数组顺序，不看玩家实际走的路线，所以有分支的关卡建议每个阶段都写明。
 
 **Boss 练习和困难模式**只认**明确写了 `"intensity": "critical"` 的战斗阶段**。Boss 练习从这个阶段开始；如果它的战斗有困难版本（见第 5 节），打赢一次普通难度后就会出现「挑战困难模式」。没有这样的阶段，这两个功能就不出现，关卡照样能玩。
 
@@ -190,6 +191,8 @@
 - 血条：Boss 血量
 - 形态：第一形态：吞币、第二形态：摇晃、最终形态：最后一瓶
 
+表里只列可以写进关卡的战斗。检查器还认识 `printer-boss-hard` 和 `vending-boss-hard`，但它们由游戏在困难模式下自动换上，**不要写进关卡文件**。
+
 如果玩家可以通过分支跳过热身战，他们就学不到那一战教的技巧（例如售货机「正面是玻璃」）。请在之后阶段的说明里补一句提示。
 
 ## 6. 技巧判定
@@ -241,8 +244,9 @@
 | `unknown-field` | 有拼错的字段，或者用了比 `schemaVersion` 更新的字段（例如在 `"0.4"` 里写 `listed`）。 |
 | `missing-field` / `invalid-type` / `invalid-value` | 缺字段、类型不对、空字符串、负数，或者文件名和 `id` 不一致。 |
 | `unknown-scene` / `unsupported-cue` | `sceneId` 或 `cue` 不在第 4 节的表里。 |
-| `unknown-fight` | `fight.id` 不在第 5 节的表里。 |
+| `unknown-fight` | `fight.id` 不是已登记的战斗（第 5 节的表，外加不该手写的 `*-hard`）。 |
 | `unknown-phase-ref` | 某个 `target` 指向了不存在的阶段。 |
+| `invalid-target` | `target` 的写法不对：`type` 只能是 `phase`（并带 `id`）或 `resolve`。 |
 | `unreachable-phase` | 有阶段永远走不到。 |
 | `no-reachable-resolve` / `trap-phase` | 关卡打不通，或者进入某个阶段后再也到不了结算。 |
 | `duplicate-phase-id` / `duplicate-action-id` | ID 重复。 |
