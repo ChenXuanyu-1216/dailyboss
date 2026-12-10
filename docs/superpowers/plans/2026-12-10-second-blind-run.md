@@ -47,6 +47,29 @@
 - [ ] Sort the findings into small (fix now) and big (record) using round 1's rule. Present them with the comparison counts, and **wait for the user**.
 - [ ] Add one task per approved fix to this plan, in TDD shape, and commit.
 
+### Task 3a: Boss bar name (approved at triage)
+
+- [ ] Failing test in `tests/checkLevel.test.ts`: every `critical` phase gets a line `  Boss 血条（机器上方）：<level title>（取自关卡的 title）`.
+- [ ] Implement it in `src/app/checkLevel.ts`.
+- [ ] In `docs/LEVELS.md`, explain the two bars. A boss fight's own bar is 「Boss 血量」. In every `critical` phase there is also a bar above the machine, named by the level's `title`. Add a guide test for that sentence.
+- [ ] Commit.
+
+### Task 3b: check-level lists where each action goes (approved)
+
+- [ ] Failing test: a menu phase prints one line per action, each with its label, destination and patience cost. A skill check also shows its type and where a failure leads.
+- [ ] Implement it, then commit.
+
+### Task 3c: Guide fixes (approved)
+
+- [ ] Failing test: no doc and no README names `chenxuanyuf1.github.io`. Replace that host with `lachenxuanyu.com` in `docs/LEVELS.md` and `docs/FORMAT-TEST.md`.
+- [ ] Describe what each cue looks like, for the printer and the vending machine, taken from `src/scenes/PrinterScene.tsx` `poseFor` and `src/scenes/arenaAnim.ts` `portraitPose`.
+- [ ] Add these to the guide:
+  - the skill panel's heading is the action label;
+  - 「先不了（Esc）」 cancels without taking a turn;
+  - a suggested length for feedback text, and the 「局面变化：…」 suffix;
+  - when to set `listed: false`.
+- [ ] Commit.
+
 ### Task 4: Level
 
 - [ ] Commit the level if it plays to all endings. Allowed changes only: `schemaVersion` "0.5", `listed: false`, and checker fixes.
