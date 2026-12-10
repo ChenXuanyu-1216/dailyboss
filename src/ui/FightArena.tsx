@@ -25,6 +25,7 @@ import {
   type FightState,
 } from '../game/fight';
 import { sfx, soundsFor } from './audio';
+import { useBattleMusic } from './music/useBattleMusic';
 import { UI } from './copy';
 import { FightFx } from './fightEffects';
 import { FightFxLayer } from './FightFxLayer';
@@ -308,12 +309,9 @@ export function FightArena({
     if (paused) resumeRef.current?.focus();
   }, [paused]);
 
-  // The printer's hum runs with the fight; pausing, winning or leaving silences it.
-  useEffect(() => {
-    if (!running) return;
-    sfx.setHum(isBoss ? 2 : 1);
-    return () => sfx.setHum(0);
-  }, [running, isBoss]);
+  // The battle theme (and the machine's drone under it) runs with the fight; pausing, winning or
+  // leaving silences it.
+  useBattleMusic({ fightId: fight.id, isBoss, stage: view.stage, stageCount: fight.stages.length, running });
 
   // The frame loop.
   useEffect(() => {

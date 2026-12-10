@@ -29,6 +29,7 @@ import { SceneErrorBoundary } from '../scenes/SceneErrorBoundary';
 import { drawArena } from './arenaDraw';
 import { keysVector, knobOffset, stickVector } from './arenaInput';
 import { arenaSoundsFor, sfx } from './audio';
+import { useBattleMusic } from './music/useBattleMusic';
 import { backdropMotion } from './Backdrop';
 import { UI } from './copy';
 import { FightHud, PauseExtras, useFullWindow, type FullWindowProps } from './FightFullWindow';
@@ -251,12 +252,9 @@ export function ArenaFight({
     if (paused) resumeRef.current?.focus();
   }, [paused]);
 
-  // The machine hums while the fight runs; pausing, winning or leaving silences it.
-  useEffect(() => {
-    if (!running) return;
-    sfx.setHum(isBoss ? 2 : 1);
-    return () => sfx.setHum(0);
-  }, [running, isBoss]);
+  // The battle theme (and the machine's drone under it) runs with the fight; pausing, winning or
+  // leaving silences it.
+  useBattleMusic({ fightId: fight.id, isBoss, stage: view.stage, stageCount: fight.stages.length, running });
 
   // Draw whenever the state (or the canvas size) changes.
   const draw = useCallback(

@@ -78,6 +78,8 @@ class Music {
   private cache = new Map<string, Record<Layer, AudioBuffer>>();
   private pending = new Set<string>();
   private live: Live | null = null;
+  /** Sets of loops currently sounding (for the probe: never more than one). */
+  private sets = 0;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -186,6 +188,7 @@ class Music {
       sources.push(src);
     }
     this.live = { sources, gains, bus, filter };
+    this.sets += 1;
     this.applyLayers(0.05);
     sfx.setMusicPlaying(true);
   }
@@ -205,6 +208,7 @@ class Music {
     const live = this.live;
     if (!live) return;
     this.live = null;
+    this.sets -= 1;
     sfx.setMusicPlaying(false);
     const audio = sfx.audio();
     if (!audio) {
@@ -226,6 +230,7 @@ class Music {
       hard: req?.hard ?? false,
       layers: this.live && req ? [...layersFor(req.situation)] : [],
       playing: this.live !== null,
+      sets: this.sets,
     };
   }
 }
