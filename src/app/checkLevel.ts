@@ -75,20 +75,26 @@ function summary(level: LevelDefinition): string[] {
     const targets = targetsOf(phase);
     const branch = targets.length > 1 ? ` 分支：${targets.join('、')}` : '';
     const lines = [`- ${phase.id}（${phase.title}）cue=${phase.cue} ${what}${branch}`];
-    if (getPhaseIntensity(level, phase.id) === 'critical') {
+    // The game treats a fight in a critical phase as a boss fight (GameShell's isBossFight).
+    const critical = getPhaseIntensity(level, phase.id) === 'critical';
+    if (critical) {
       lines.push(`  Boss 血条（机器上方）：${level.title}（取自关卡的 title）`);
     }
     lines.push(...phase.actions.map(actionLine));
     if (phase.fight) {
       const fight = getFight(phase.fight.id) ?? getArenaFight(phase.fight.id);
       if (fight) {
+        // A boss fight never shows its progress label; only screen readers announce it.
+        const label = critical ? `${fight.copy.progress}（Boss 战里画面上看不到，只给读屏软件）` : fight.copy.progress;
         lines.push(
           `  战斗说明：${fight.copy.briefing}`,
-          `  血条：${fight.copy.progress}`,
+          `  血条：${label}`,
           `  形态：${fight.stages.map((s) => s.title).join('、')}`,
           '  （以上文字属于战斗本身，关卡 JSON 改不了）',
         );
       }
+      // A started fight covers the window, and its top bar names the opponent after the level.
+      lines.push(`  对手名（战斗画面顶部）：${level.title}（取自关卡的 title）`);
     }
     return lines;
   });

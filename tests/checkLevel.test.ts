@@ -71,6 +71,17 @@ describe('checkLevelSource', () => {
     expect(lines.filter((l) => l === bar)).toHaveLength(1);
   });
 
+  // Review of round 2: a started fight names the opponent with the level title in every fight,
+  // and a boss fight's own progress label is never on screen (only read out by screen readers).
+  it('names the opponent in every fight and marks the boss label as screen-reader only', () => {
+    const { lines } = checkLevelSource(vendingText, 'vending-machine.json');
+    const title = JSON.parse(vendingText).title as string;
+    const enemy = `  对手名（战斗画面顶部）：${title}（取自关卡的 title）`;
+    expect(lines.filter((l) => l === enemy)).toHaveLength(3);
+    expect(lines).toContain('  血条：Boss 血量（Boss 战里画面上看不到，只给读屏软件）');
+    expect(lines).toContain('  血条：要回货款');
+  });
+
   // Round 2: 「行动 3 个 分支：…」 didn't say which action goes where.
   it('lists where each action goes, with its cost and skill check', () => {
     const raw = JSON.parse(readFileSync('tests/fixtures/printer-v0.2.json', 'utf8'));

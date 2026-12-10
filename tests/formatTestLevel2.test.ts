@@ -52,14 +52,14 @@ describe('the round 2 format-test level (请手动翻面)', () => {
     expect(s.turns.map((t) => t.phaseId)).toEqual(['offline', 'flip', 'queue', 'jam']);
   });
 
-  it('five hits in the final fight run out of patience', () => {
+  it('folding a corner, then four hits in the final fight, runs out of patience', () => {
     const hit: GameEvent = { type: 'HIT', attack: 'paper' };
     const s = play([won, { type: 'ACT', actionId: 'fold-corner' }, hit, hit, hit, hit]);
     expect(s.phaseId).toBe('jam');
     expect(s.outcome).toBe('failure');
   });
 
-  it('the boss bar above the machine shows only in the final fight', () => {
+  it('the engine counts only the final fight as a boss round', () => {
     const l = level();
     expect(getBossHealth(l, play([won]))).toBeNull();
     expect(getBossHealth(l, play([won, { type: 'ACT', actionId: 'fold-corner' }]))).toBe(1);

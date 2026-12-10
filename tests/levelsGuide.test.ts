@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { UI } from '../src/ui/copy';
+import { MASH } from '../src/ui/skills';
 import { describe, expect, it } from 'vitest';
 import { getArenaFight } from '../src/game/arenaFights';
 import { INTRO_ARTS, SKILL_TYPES, SUPPORTED_SCHEMA_VERSIONS } from '../src/game/contracts';
@@ -45,12 +46,23 @@ describe('the author guide', () => {
 describe('round 2 findings', () => {
   const text = () => readFileSync(GUIDE, 'utf8');
 
-  it('says the boss bar above the machine is named after the level title', () => {
-    expect(text()).toContain('名字用关卡的 `title`');
+  it('says the level title is the name the opponent is shown with', () => {
+    expect(text()).toContain('关卡的 `title` 就是对手的名字');
   });
 
   it("quotes the skill panels' fixed text", () => {
-    const fixed = [UI.skillTimingHint, UI.skillCancel, UI.skillMashButton, UI.skillMashProgress];
+    const fixed = [
+      UI.skillTimingTitle,
+      UI.skillTimingHint,
+      UI.skillTimingButton,
+      UI.skillMashTitle,
+      UI.skillMashHint(MASH.taps, MASH.windowMs / 1000),
+      UI.skillMashButton,
+      UI.skillMashProgress,
+      UI.skillCancel,
+      UI.skillSuccess,
+      UI.skillFail,
+    ];
     expect(fixed.filter((s) => !text().includes(s))).toEqual([]);
   });
 

@@ -67,5 +67,9 @@ test.describe('format-test level, round 2 (link-only)', () => {
     await expect(game.phaseTitle).toHaveText('卡纸：最终 Boss');
     await expect(game.fight).toHaveAttribute('data-fight-id', 'printer-boss');
     await expect(page.locator('.boss-bar__name')).toHaveText('请手动翻面');
+
+    // Once the fight starts it covers the window; its top bar names the opponent after the level.
+    await game.fightStart.click();
+    await expect(page.locator('.fight-hud__enemy')).toHaveText('请手动翻面');
   });
 });
