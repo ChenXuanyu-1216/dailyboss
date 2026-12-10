@@ -60,4 +60,27 @@ describe('checkLevelSource', () => {
     expect(lines.some((l) => l.startsWith('  血条：') && l.includes('要回货款'))).toBe(true);
     expect(lines.some((l) => l.startsWith('  形态：') && l.includes('扣款成功'))).toBe(true);
   });
+
+  // Round 2: the bar above the machine is named after the level, not 「Boss 血量」.
+  it('names the boss bar above the machine in every critical phase', () => {
+    const { lines } = checkLevelSource(vendingText, 'vending-machine.json');
+    const title = JSON.parse(vendingText).title as string;
+    const bar = `  Boss 血条（机器上方）：${title}（取自关卡的 title）`;
+    const boss = lines.findIndex((l) => l.startsWith('- boss（'));
+    expect(lines[boss + 1]).toBe(bar);
+    expect(lines.filter((l) => l === bar)).toHaveLength(1);
+  });
+
+  // Round 2: 「行动 3 个 分支：…」 didn't say which action goes where.
+  it('lists where each action goes, with its cost and skill check', () => {
+    const raw = JSON.parse(readFileSync('tests/fixtures/printer-v0.2.json', 'utf8'));
+    const { lines } = checkLevelSource(JSON.stringify(raw));
+    const jam = raw.phases.find((p: { id: string }) => p.id === 'jam');
+    const [open, slap] = jam.actions;
+    const at = lines.findIndex((l) => l.startsWith('- jam（'));
+    expect(lines.slice(at + 1, at + 4).filter((l) => l.startsWith('  · '))).toEqual([
+      `  · ${open.label}（技巧 timing）：成功 → jam-tug；失败 → jam，耐心 -1`,
+      `  · ${slap.label} → jam-tug，耐心 -1`,
+    ]);
+  });
 });
