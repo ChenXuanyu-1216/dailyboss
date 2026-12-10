@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "0.5",
+  "id": "manual-duplex",
+  "title": "请手动翻面",
+  "objective": "双面打印一张报销单",
+  "listed": false,
+  "intro": {
+    "tagline": "财务六点下班，你只想双面打印一张纸。",
+    "beats": [
+      {
+        "art": "clock",
+        "text": "17:48。报销单今天必须交，财务六点下班。"
+      },
+      {
+        "art": "document",
+        "text": "两页报销单。财务的规定：双面打印，同一张纸。"
+      },
+      {
+        "art": "error",
+        "text": "「打印机脱机。」它明明就在你脚边嗡嗡作响。"
+      },
+      {
+        "art": "eyes",
+        "text": "你还不知道，它最擅长的一句话是：「请手动翻面」。"
+      }
+    ]
+  },
+  "sceneId": "printer",
+  "labels": {
+    "delivered": "双面打印成功",
+    "status": {
+      "perfect": "双面完成",
+      "normal": "双面完成（有点皱）",
+      "failure": "等待翻面"
+    }
+  },
+  "initialPatience": 5,
+  "initialPhaseId": "offline",
+  "phases": [
+    {
+      "id": "offline",
+      "title": "打印机脱机",
+      "description": "它就在你脚边，电脑却坚持说它脱机。它甚至开始朝你扔白纸。",
+      "cue": "offline",
+      "intensity": "calm",
+      "fight": {
+        "id": "printer-offline",
+        "target": {
+          "type": "phase",
+          "id": "flip"
+        },
+        "feedback": "你把 USB 线插了回去。打印机印完第一面，停住了，屏幕上亮起一行字。"
+      }
+    },
+    {
+      "id": "flip",
+      "title": "请手动翻面",
+      "description": "屏幕：「请将纸张翻面后放回纸盒」。纸盒上的小图标看不出哪面朝上。照图标放，看准时机一次对齐；折角做记号最稳，但要花时间。",
+      "cue": "queue",
+      "intensity": "warning",
+      "actions": [
+        {
+          "id": "follow-icon",
+          "label": "照图标放回",
+          "patienceCost": 0,
+          "target": {
+            "type": "phase",
+            "id": "jam"
+          },
+          "feedback": "你盯着图标，把纸对齐、松手。打印机「咔」地吞了进去——方向对了。然后，它又「咔」了一声。",
+          "skill": {
+            "type": "timing",
+            "onFail": {
+              "patienceCost": 1,
+              "target": {
+                "type": "phase",
+                "id": "queue"
+              },
+              "feedback": "背面印上去了——倒着的。你慌忙连点「重新打印」，队列里一下排了 99 份。"
+            }
+          }
+        },
+        {
+          "id": "fold-corner",
+          "label": "折角做记号",
+          "patienceCost": 1,
+          "target": {
+            "type": "phase",
+            "id": "jam"
+          },
+          "feedback": "你折了个角，又印了一张测试页对照，终于确定了方向。财务群里有人问：「还有谁没交？」纸刚吞进一半，打印机不动了。"
+        },
+        {
+          "id": "print-again",
+          "label": "直接再点打印",
+          "patienceCost": 0,
+          "target": {
+            "type": "phase",
+            "id": "queue"
+          },
+          "feedback": "你没翻面，又点了一次打印。打印机没理你，把整份文件重新排进了队列，排了 99 遍。"
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "title": "队列爆炸",
+      "description": "99 份报销单排在队列里，每一份都是你。墨粉喷来时按住格挡；它「处理队列」时按住重启打断，再把卡住的纸拽出来。",
+      "cue": "queue",
+      "intensity": "warning",
+      "fight": {
+        "id": "printer-queue",
+        "target": {
+          "type": "phase",
+          "id": "jam"
+        },
+        "feedback": "队列终于清空。这一次你把纸翻对了方向放回去。打印机开始吞纸……然后发出一声不祥的咔嚓。"
+      }
+    },
+    {
+      "id": "jam",
+      "title": "卡纸：最终 Boss",
+      "description": "翻好的那张纸卡在进纸口，只露出一个角。躲纸；墨粉来时按住格挡（↓）；它「安装更新」时按住重启（K）打断；纸一露出来就拽。",
+      "cue": "jam",
+      "intensity": "critical",
+      "fight": {
+        "id": "printer-boss",
+        "target": {
+          "type": "resolve"
+        },
+        "feedback": "最后一拽，纸完整地滑了出来。正面、背面，方向都对，还是热的。"
+      }
+    }
+  ],
+  "endings": {
+    "perfect": {
+      "title": "双面，一张纸",
+      "description": "一次都没被打中，方向一次都没翻错。17:59，报销单放在了财务桌上。"
+    },
+    "normal": {
+      "title": "报销单交上去了",
+      "description": "纸有点皱，边上还沾着墨粉，但财务收了。"
+    },
+    "failure": {
+      "title": "耐心已耗尽",
+      "description": "打印机屏幕仍亮着：「请将纸张翻面后放回纸盒。」财务下班了。"
+    }
+  }
+}
