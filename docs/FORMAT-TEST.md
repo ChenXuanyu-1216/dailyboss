@@ -4,7 +4,7 @@
 
 **结论**：**用现有机器讲一个新故事，可以；做一个新 Boss，还不行。** 盲写作者第一次提交就通过了检查器，关卡完整可玩，有分支、技巧判定、三场战斗和开场剧情。最大的代价是作者写之前看不到玩家会看到的固定文字（战斗说明、血条名、标题立绘的招牌），玩过一次后只好改写整个故事。这一点已经补上（作者指南列出全部固定文字，`npm run check-level` 通过时也会打印出来）。下一步最有用的是让关卡能改写复用战斗里的文字。
 
-关卡：`content/levels/morning-coffee.json`「早八冰美式」，不出现在副本列表里。合并并部署后，可在 <https://chenxuanyuf1.github.io/dailyboss/?level=morning-coffee> 打开。作者指南：[LEVELS.md](LEVELS.md)。设计与计划：`docs/superpowers/specs/2026-12-09-json-only-level-format-test-design.md`、`docs/superpowers/plans/2026-12-09-json-only-level-format-test.md`。
+关卡：`content/levels/morning-coffee.json`「早八冰美式」，不出现在副本列表里。合并并部署后，可在 <https://lachenxuanyu.com/dailyboss/?level=morning-coffee> 打开。作者指南：[LEVELS.md](LEVELS.md)。设计与计划：`docs/superpowers/specs/2026-12-09-json-only-level-format-test-design.md`、`docs/superpowers/plans/2026-12-09-json-only-level-format-test.md`。
 
 ## 方法
 

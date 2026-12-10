@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { UI } from '../src/ui/copy';
 import { describe, expect, it } from 'vitest';
 import { getArenaFight } from '../src/game/arenaFights';
 import { INTRO_ARTS, SKILL_TYPES, SUPPORTED_SCHEMA_VERSIONS } from '../src/game/contracts';
@@ -38,6 +39,24 @@ describe('the author guide', () => {
         .map((s) => `${id}: ${s}`);
     });
     expect(missing).toEqual([]);
+  });
+});
+
+describe('round 2 findings', () => {
+  const text = () => readFileSync(GUIDE, 'utf8');
+
+  it('says the boss bar above the machine is named after the level title', () => {
+    expect(text()).toContain('名字用关卡的 `title`');
+  });
+
+  it("quotes the skill panels' fixed text", () => {
+    const fixed = [UI.skillTimingHint, UI.skillCancel, UI.skillMashButton, UI.skillMashProgress];
+    expect(fixed.filter((s) => !text().includes(s))).toEqual([]);
+  });
+
+  it('links only the live address that works', () => {
+    const docs = ['README.md', ...readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
+    expect(docs.filter((f) => readFileSync(f, 'utf8').includes('chenxuanyuf1.github.io'))).toEqual([]);
   });
 });
 
