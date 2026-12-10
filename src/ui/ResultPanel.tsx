@@ -21,6 +21,8 @@ export interface RunSummary {
   perfects: number;
   heavyPulls: number;
   interrupts: number;
+  /** Arena plug pulls (optional so older callers and tests stay valid). */
+  unplugs?: number;
   tip: string;
 }
 
@@ -161,11 +163,12 @@ export function ResultPanel({
               )}
             </div>
           </dl>
-          {(run.perfects > 0 || run.heavyPulls > 0 || run.interrupts > 0) && (
+          {(run.perfects > 0 || run.heavyPulls > 0 || run.interrupts > 0 || (run.unplugs ?? 0) > 0) && (
             <p className="result__moves">
               {run.perfects > 0 && <span>{UI.statPerfects(run.perfects)}</span>}
               {run.heavyPulls > 0 && <span>{UI.statHeavy(run.heavyPulls)}</span>}
               {run.interrupts > 0 && <span>{UI.statInterrupts(run.interrupts)}</span>}
+              {(run.unplugs ?? 0) > 0 && <span>{UI.statUnplugs(run.unplugs!)}</span>}
             </p>
           )}
           <p className="result__tip" data-testid="result-tip">

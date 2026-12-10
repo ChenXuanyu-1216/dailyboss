@@ -115,7 +115,7 @@ npm run test:e2e     # 生产构建 + Playwright 浏览器测试（/dailyboss/�
 
 同类玩法优先改 JSON；新的 3D Boss 需要场景组件。时机与连打判定可直接在 JSON 中通过 `skill` 使用；已登记的实时战斗通过阶段的 `fight` 使用，新的战斗（招式编排与数值）写在 `src/game/fights.ts`（三通道）或 `src/game/arenaFights.ts`（开放场地）中，经 `src/game/fightCatalog.ts` 登记（ID 全局唯一），并用脚本玩家测试平衡；拖拽、物理等超出既有协议的玩法需要扩展引擎，不承诺只改配置就能实现任意玩法。
 
-**新增同类关卡**：在 `content/levels/` 添加 JSON，并在 `src/app/levels.ts` 登记；若需要新 Boss 场景，在 `src/scenes/catalog.ts` 声明 sceneId 与支持的 cue，并在 `src/scenes/registry.ts` 注册组件。视觉风格集中在 `src/styles/tokens.css` 的 CSS 变量中。
+**新增同类关卡**：在 `content/levels/` 添加 JSON 即可（文件名等于关卡 `id`，会被自动发现），写法见 [关卡作者指南](docs/LEVELS.md)，用 `npm run check-level` 检查；若需要新 Boss 场景，在 `src/scenes/catalog.ts` 声明 sceneId 与支持的 cue，并在 `src/scenes/registry.ts` 注册组件。视觉风格集中在 `src/styles/tokens.css` 的 CSS 变量中。
 
 ### 技术栈
 
@@ -258,7 +258,7 @@ The site is at **<https://lachenxuanyu.com/dailyboss/>**. The account has a cust
 - **Scenes** (`src/scenes/`): a whitelist of `sceneId` → component, the printer scene, the vending machine portrait, the 3D arena, and the fallback display. Scenes only read game state.
 - **Styles** (`src/styles/tokens.css`): colors, spacing, type, borders, and motion as CSS variables. Escalation only re-points these tokens.
 
-**Adding a level with the same mechanics:** add a JSON file under `content/levels/` and register it in `src/app/levels.ts`. A new boss scene also needs its cues declared in `src/scenes/catalog.ts` and a component in `src/scenes/registry.ts`. Timing and mash checks are available from JSON through `skill`, and registered real-time fights through a phase's `fight`. New fights (attack scripts and numbers) live in `src/game/fights.ts` (three lanes) or `src/game/arenaFights.ts` (open arena), are registered in `src/game/fightCatalog.ts` (IDs are unique across both), and are balanced against the scripted players. Other new mechanics (drag, physics) need explicit engine changes; there is no scripting system.
+**Adding a level with the same mechanics:** add a JSON file under `content/levels/` named after the level's `id`; it is found automatically. The author guide [docs/LEVELS.md](docs/LEVELS.md) (Chinese) lists every field, scene, cue, fight and illustration, and `npm run check-level` checks a file. A new boss scene also needs its cues declared in `src/scenes/catalog.ts` and a component in `src/scenes/registry.ts`. Timing and mash checks are available from JSON through `skill`, and registered real-time fights through a phase's `fight`. New fights (attack scripts and numbers) live in `src/game/fights.ts` (three lanes) or `src/game/arenaFights.ts` (open arena), are registered in `src/game/fightCatalog.ts` (IDs are unique across both), and are balanced against the scripted players. Other new mechanics (drag, physics) need explicit engine changes; there is no scripting system.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Chinese) for the full protocol and rules.
 

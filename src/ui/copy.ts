@@ -1,5 +1,5 @@
 import type { ArenaAbility, ArenaAttack } from '../game/arena';
-import type { HitKind, Intensity, Outcome } from '../game/contracts';
+import type { HitKind, Intensity, LevelDefinition, LevelLabels, Outcome } from '../game/contracts';
 
 /**
  * Framework-level interface copy (labels shared by every level).
@@ -181,6 +181,7 @@ export const UI = {
   statPerfects: (n: number) => `极限防御 ×${n}`,
   statHeavy: (n: number) => `重拽 ×${n}`,
   statInterrupts: (n: number) => `打断更新 ×${n}`,
+  statUnplugs: (n: number) => `拔掉电源 ×${n}`,
   assistNotRecorded: '本局开过辅助模式，不计入最佳成绩。',
   bossPractice: 'Boss 练习',
   bossPracticeHint: '直接挑战最终 Boss，不用重打热身战',
@@ -253,6 +254,19 @@ const SCENE_COPY: Record<string, SceneCopy> = {
   },
 };
 
-export function sceneCopy(sceneId: string): SceneCopy {
-  return SCENE_COPY[sceneId] ?? SCENE_COPY.printer!;
+/** The wording a level shows for its machine: its scene's, with the level's `labels` applied. */
+export function levelSceneCopy(level: Pick<LevelDefinition, 'sceneId' | 'labels'>): SceneCopy {
+  return sceneCopy(level.sceneId, level.labels);
+}
+
+/** The scene's wording, with a level's v0.5 `labels` (if any) replacing it field by field. */
+export function sceneCopy(sceneId: string, labels?: LevelLabels): SceneCopy {
+  const scene = SCENE_COPY[sceneId] ?? SCENE_COPY.printer!;
+  if (!labels) return scene;
+  return {
+    device: labels.device ?? scene.device,
+    fallback: scene.fallback,
+    status: { ...scene.status, ...labels.status },
+    delivered: labels.delivered ?? scene.delivered,
+  };
 }

@@ -517,3 +517,57 @@ describe('protocol v0.4 intro', () => {
     expect(errorsOf(long).find((e) => e.path === 'intro.beats')!.message).toContain('6');
   });
 });
+
+describe('protocol v0.5 listed and labels', () => {
+  const labels = { device: '复印机状态', delivered: '复印成功', status: { perfect: '复印完成' } };
+
+  it('accepts listed and labels in a 0.5 file', () => {
+    const raw = rawShipped();
+    raw.schemaVersion = '0.5';
+    raw.listed = false;
+    raw.labels = labels;
+    const result = validateLevel(raw, SCENE_CATALOG);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.listed).toBe(false);
+    expect(result.value.labels).toEqual(labels);
+    expect(Object.isFrozen(result.value.labels!.status)).toBe(true);
+  });
+
+  it('rejects listed and labels in a 0.4 file', () => {
+    const raw = rawShipped();
+    raw.listed = false;
+    raw.labels = labels;
+    const errors = errorsOf(raw);
+    expect(errors.filter((e) => e.code === 'unknown-field').map((e) => e.path).sort()).toEqual(['labels', 'listed']);
+  });
+
+  it('listed must be a boolean', () => {
+    const raw = rawShipped();
+    raw.schemaVersion = '0.5';
+    raw.listed = 'no';
+    expect(errorsOf(raw)).toEqual([{ code: 'invalid-type', path: 'listed', message: '应为布尔值，实际为 string。' }]);
+  });
+
+  it('labels rejects unknown keys and empty strings', () => {
+    const at = (value: unknown) => {
+      const raw = rawShipped();
+      raw.schemaVersion = '0.5';
+      raw.labels = value;
+      return errorsOf(raw).map((e) => `${e.code} ${e.path}`);
+    };
+    expect(at({ colour: 'x' })).toEqual(['unknown-field labels.colour']);
+    expect(at({ device: '' })).toEqual(['invalid-value labels.device']);
+    expect(at({ status: { win: 'x' } })).toEqual(['unknown-field labels.status.win']);
+    expect(at({ status: { normal: '' } })).toEqual(['invalid-value labels.status.normal']);
+    expect(at('复印机')).toEqual(['invalid-type labels']);
+  });
+
+  it('a 0.5 file without the new fields keeps them absent', () => {
+    const raw = rawShipped();
+    raw.schemaVersion = '0.5';
+    const result = validateLevel(raw, SCENE_CATALOG);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect('listed' in result.value).toBe(false);
+    expect('labels' in result.value).toBe(false);
+  });
+});

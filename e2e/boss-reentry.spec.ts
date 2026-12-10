@@ -22,8 +22,11 @@ test('re-entering the same critical fight starts the briefing at full boss healt
     plugins: [{
       name: 'boss-reentry-test-level',
       enforce: 'pre',
+      // src/app/levels.ts reads level files as raw text (`?raw`), so the module is a string export.
       load(id) {
-        if (id.endsWith('/content/levels/printer-from-hell.json')) return JSON.stringify(level);
+        if (id.endsWith('/content/levels/printer-from-hell.json?raw')) {
+          return `export default ${JSON.stringify(JSON.stringify(level))};`;
+        }
       },
     }],
   });

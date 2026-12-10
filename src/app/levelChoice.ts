@@ -37,12 +37,18 @@ export function readStoredLevel(): string | null {
   }
 }
 
-/** Remembers the choice and puts it in the address bar. Both are best effort. */
-export function rememberLevel(levelId: string): void {
-  try {
-    window.localStorage.setItem(LEVEL_STORAGE_KEY, levelId);
-  } catch {
-    // Storage unavailable: the choice lasts for this page only.
+/**
+ * Puts the choice in the address bar and, for a listed level, remembers it for the next visit.
+ * An unlisted level (v0.5 `listed: false`) is never stored, so it can't replace the last listed
+ * pick. Both are best effort.
+ */
+export function rememberLevel(levelId: string, listed: boolean): void {
+  if (listed) {
+    try {
+      window.localStorage.setItem(LEVEL_STORAGE_KEY, levelId);
+    } catch {
+      // Storage unavailable: the choice lasts for this page only.
+    }
   }
   try {
     const url = new URL(window.location.href);

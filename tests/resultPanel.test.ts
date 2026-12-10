@@ -61,3 +61,35 @@ describe('ResultPanel hard mode (iteration 7)', () => {
     expect(panel({ run: { ...run, hard: false } })).not.toContain('switch-difficulty');
   });
 });
+
+describe('ResultPanel moves', () => {
+  it('shows 拔掉电源 for pulled plugs, not the printer wording', () => {
+    const html = renderToStaticMarkup(
+      createElement(ResultPanel, {
+        outcome: 'perfect',
+        ending: { title: '饮料出来了', description: '好了' },
+        patienceSpent: 0,
+        steps: 1,
+        printed: '出货成功',
+        onRestart: () => {},
+        run: {
+          mode: 'full' as const,
+          timeMs: 60_000,
+          hits: 0,
+          previous: { timeMs: null, hits: null },
+          newTime: true,
+          newHits: true,
+          assist: false,
+          perfects: 0,
+          heavyPulls: 0,
+          interrupts: 0,
+          unplugs: 2,
+          hard: false,
+          tip: '继续',
+        },
+      }),
+    );
+    expect(html).toContain('拔掉电源 ×2');
+    expect(html).not.toContain('打断更新');
+  });
+});

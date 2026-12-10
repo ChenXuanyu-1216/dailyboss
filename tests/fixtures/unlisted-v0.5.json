@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "0.5",
+  "id": "unlisted-v0.5",
+  "title": "测试关卡",
+  "objective": "打印一页纸",
+  "listed": false,
+  "sceneId": "printer",
+  "initialPatience": 3,
+  "initialPhaseId": "offline",
+  "phases": [
+    {
+      "id": "offline",
+      "title": "离线",
+      "description": "打印机说它离线了。",
+      "cue": "offline",
+      "actions": [{ "id": "plug", "label": "插好线", "patienceCost": 0, "target": { "type": "resolve" } }]
+    }
+  ],
+  "endings": {
+    "perfect": { "title": "完美", "description": "一次就好。" },
+    "normal": { "title": "普通", "description": "总算好了。" },
+    "failure": { "title": "失败", "description": "算了。" }
+  }
+}

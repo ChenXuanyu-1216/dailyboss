@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addFrame, emptyStats, formatTime, improvementTip, totalHits } from '../src/ui/runStats';
+import { addArenaFrame, addFrame, emptyStats, formatTime, improvementTip, totalHits } from '../src/ui/runStats';
 import { hardUnlocked, loadRecords, markReachedBoss, recordSlot, recordWin } from '../src/ui/records';
 
 describe('run statistics', () => {
@@ -108,5 +108,13 @@ describe('records (localStorage)', () => {
     };
     const r = loadRecords('lvl');
     expect(recordWin('lvl', r, 'boss', 1000, 0).records.boss.timeMs).toBe(1000);
+  });
+});
+
+describe('arena plug pulls (format test triage)', () => {
+  it('arena interrupts count as unplugs, not printer interrupts', () => {
+    const stats = addArenaFrame(emptyStats(), [{ type: 'interrupt' }], 16);
+    expect(stats.unplugs).toBe(1);
+    expect(stats.interrupts).toBe(0);
   });
 });
