@@ -59,7 +59,12 @@ React 派发用户事件；界面与场景消费同一份状态。动画完成�
 | src/ui/share.ts | 分享文字与链接（纯函数）、系统分享面板与复制到剪贴板 |
 | src/ui/runStats.ts | 本局统计（由战斗事件累计）、时间格式与改进建议（纯函数） |
 | src/ui/records.ts | 个人最佳（普通与困难分开）、Boss 练习与困难模式解锁，存于本机 localStorage，所有读写均容错 |
-| src/ui/audio.ts | Web Audio 实时合成的音效与声音开关；`soundsFor` 把战斗状态变化与事件映射为音效（纯函数） |
+| src/ui/audio.ts | Web Audio 实时合成的音效与声音开关；`soundsFor` 把战斗状态变化与事件映射为音效（纯函数）；预警音效时让战斗音乐短暂让位，音乐播放时机器的低鸣静音 |
+| src/ui/music/themes.ts | 每台机器的战斗主题（数据）：8 小节循环，鼓、贝斯、和弦、主旋律、额外五层；`themeFor`（打印机战斗用打印机主题，开放场地用售货机主题）、困难模式快 8% |
+| src/ui/music/sequence.ts | 纯函数：战斗局面决定哪几层响（热身鼓＋贝斯，Boss 加和弦，第二阶段加主旋律，最后阶段加额外层）、把一层转成按秒计的音符 |
+| src/ui/music/render.ts | 用 OfflineAudioContext 把一层预先渲染成无缝循环（尾音折回开头），渲染结果按页面缓存 |
+| src/ui/music/music.ts | 战斗音乐播放器：五层同时循环、按局面淡入淡出、暂停／胜利即停、渲染晚于停止时不再播放（`nextAction` 纯函数）；`?probe=1` 时发布 `window.__musicProbe` |
+| src/ui/music/useBattleMusic.ts | 两种战斗界面共用的 hook：开战说明期间预渲染，战斗进行时播放，阶段变化只换层不重启 |
 | src/ui/TitleScreen.tsx | 标题画面：今日关卡、路线、开始游戏、Boss 练习与困难模式（解锁后）、辅助模式与声音 |
 | src/ui/IntroSequence.tsx | 开场剧情（v0.4 `intro`）：逐字显示、插画、继续与跳过 |
 | src/ui/Backdrop.tsx | 游戏窗口后的房间背景（装饰性 SVG），灯光随强度与结局切换；动效是 SVG 之外的独立小图层，按 GPU／软件渲染／减少动态效果分为 full／lite／off |
