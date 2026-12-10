@@ -11,6 +11,7 @@ interface MusicProbe {
   layers: string[];
   playing: boolean;
   sets: number;
+  channels: number;
 }
 
 const probe = (page: Page) =>
@@ -27,6 +28,8 @@ test.describe('battle music', () => {
       theme: 'printer',
       layers: ['drums', 'bass'],
       sets: 1,
+      // Mono loops: half the memory of stereo, and no voice is panned anyway.
+      channels: 1,
     });
   });
 

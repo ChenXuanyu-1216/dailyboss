@@ -5,7 +5,7 @@ import { LAYERS, tempoFor, THEMES, type Layer, type ThemeId } from './themes';
 
 /**
  * The battle-music player (docs/superpowers/specs/2026-12-10-battle-music-design.md). Each layer of
- * a theme is rendered once into a seamless loop (render.ts) and cached for the page; during a
+ * a theme is rendered once into a seamless loop (render.ts) and the last two are kept; during a
  * fight all five loops start together and layers fade in and out with the fight. Playback then
  * runs on the audio thread, so a busy main thread (the 3D arena on a phone) cannot make it stutter.
  *
@@ -59,10 +59,36 @@ export function nextAction(st: PlayerState, ev: PlayerEvent): PlayerState {
   }
 }
 
-/** Volume of the whole music bus, under the sound effects (the master is at 0.5). */
-const BUS = 0.55;
+/**
+ * The mix: the whole music bus sits well under the sound effects (the master is at 0.5), and each
+ * warning dips it a further 12 dB, so warnings always cut through (an anti-goal in the spec).
+ */
+export const MIX = { bus: 0.3, duck: 0.25 } as const;
+const BUS = MIX.bus;
+const DUCK = MIX.duck;
 const FADE_S = 0.3;
-const DUCK = 0.5;
+
+/** A small most-recently-used cache: rendered loops are large, so only a couple are kept. */
+export class LoopCache<V> {
+  private map = new Map<string, V>();
+  constructor(private readonly max: number) {}
+  has(key: string): boolean {
+    return this.map.has(key);
+  }
+  get(key: string): V | undefined {
+    const v = this.map.get(key);
+    if (v !== undefined) {
+      this.map.delete(key);
+      this.map.set(key, v);
+    }
+    return v;
+  }
+  set(key: string, v: V): void {
+    this.map.delete(key);
+    this.map.set(key, v);
+    while (this.map.size > this.max) this.map.delete(this.map.keys().next().value!);
+  }
+}
 
 const PROBE = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('probe') === '1';
 
@@ -75,7 +101,8 @@ interface Live {
 
 class Music {
   private state: PlayerState = { status: 'idle', request: null, action: 'none' };
-  private cache = new Map<string, Record<Layer, AudioBuffer>>();
+  /** The current theme and the one before (about 13 MB each at 48 kHz, mono). */
+  private cache = new LoopCache<Record<Layer, AudioBuffer>>(2);
   private pending = new Set<string>();
   private live: Live | null = null;
   /** Sets of loops currently sounding (for the probe: never more than one). */
@@ -93,7 +120,7 @@ class Music {
     return this.live !== null;
   }
 
-  /** Starts rendering the theme's loops (cached for the page). Does nothing while sound is off or locked. */
+  /** Starts rendering the theme's loops (the last two themes stay cached). Does nothing while sound is off or locked. */
   prepare(theme: ThemeId, hard: boolean): void {
     const audio = sfx.audio();
     const key = keyOf(theme, hard);
@@ -231,6 +258,7 @@ class Music {
       layers: this.live && req ? [...layersFor(req.situation)] : [],
       playing: this.live !== null,
       sets: this.sets,
+      channels: this.live?.sources[0]?.buffer?.numberOfChannels ?? 0,
     };
   }
 }

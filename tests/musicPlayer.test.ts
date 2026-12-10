@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { music, nextAction, type PlayerState, type PlayRequest } from '../src/ui/music/music';
+import { isWarning } from '../src/ui/audio';
+import { LoopCache, MIX, music, nextAction, type PlayerState, type PlayRequest } from '../src/ui/music/music';
 
 // The music player's decisions are a pure state machine, so the cases that matter most (a late
 // render, a double start, sound turned off) are tested without audio.
@@ -70,5 +71,30 @@ describe('the music player without audio', () => {
     expect(() => music.setSituation(req().situation)).not.toThrow();
     expect(() => music.duck()).not.toThrow();
     expect(() => music.stop()).not.toThrow();
+  });
+});
+
+describe('the music stays under the warnings', () => {
+  it('sits well below the sound effects, and dips at least 12 dB under a warning', () => {
+    expect(MIX.bus).toBeLessThanOrEqual(0.3);
+    expect(MIX.duck).toBeLessThanOrEqual(0.25);
+  });
+
+  it('every warning sound dips the music, the arena charge included', () => {
+    for (const id of ['telegraph', 'toner-warn', 'charge'] as const) expect(isWarning(id), id).toBe(true);
+    for (const id of ['launch', 'dodge', 'won'] as const) expect(isWarning(id), id).toBe(false);
+  });
+});
+
+describe('rendered loops kept in memory', () => {
+  it('keeps only the two most recently used themes', () => {
+    const c = new LoopCache<string>(2);
+    c.set('printer@normal', 'a');
+    c.set('vending@normal', 'b');
+    expect(c.get('printer@normal')).toBe('a'); // touching it keeps it
+    c.set('printer@hard', 'c');
+    expect(c.has('vending@normal')).toBe(false);
+    expect(c.has('printer@normal')).toBe(true);
+    expect(c.has('printer@hard')).toBe(true);
   });
 });

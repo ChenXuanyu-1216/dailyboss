@@ -14,14 +14,15 @@ export async function renderLayer(theme: Theme, layer: Layer, bpm: number, sampl
   const loop = loopSeconds(bpm, theme.bars, theme.beatsPerBar);
   const frames = Math.round(loop * sampleRate);
   const tailFrames = Math.round(TAIL * sampleRate);
-  const off = new OfflineAudioContext(2, frames + tailFrames, sampleRate);
+  // Mono: no voice is panned, and a stereo copy would double the memory each loop takes.
+  const off = new OfflineAudioContext(1, frames + tailFrames, sampleRate);
   const noise = makeNoise(off);
   for (const n of notesFor(theme, layer, bpm)) voice(off, noise, n);
   const rendered = await off.startRendering();
 
   // Fold the tail onto the start, into a buffer exactly one loop long.
-  const out = new AudioBuffer({ length: frames, numberOfChannels: 2, sampleRate });
-  for (let ch = 0; ch < 2; ch++) {
+  const out = new AudioBuffer({ length: frames, numberOfChannels: 1, sampleRate });
+  for (let ch = 0; ch < 1; ch++) {
     const src = rendered.getChannelData(ch);
     const dst = out.getChannelData(ch);
     dst.set(src.subarray(0, frames));

@@ -34,6 +34,11 @@ export type SoundId =
   | 'stage'
   | 'won';
 
+/** Warning sounds: the battle music dips under each one so it always cuts through. */
+export function isWarning(id: SoundId): boolean {
+  return id === 'telegraph' || id === 'toner-warn' || id === 'charge';
+}
+
 /**
  * What a fight step sounds like: derived from the state change and the step's events. Pure, so
  * the mapping is unit-tested without an AudioContext.
@@ -290,7 +295,7 @@ class Sfx {
 
   play(id: SoundId): void {
     if (!this.ready()) return;
-    if (id === 'telegraph' || id === 'toner-warn') this.duckHandler?.();
+    if (isWarning(id)) this.duckHandler?.();
     switch (id) {
       case 'telegraph': // the paper feed winding up
         this.tone('square', 180, 260, 0.12, 0.035);
