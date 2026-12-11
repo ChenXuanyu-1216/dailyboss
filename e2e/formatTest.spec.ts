@@ -49,3 +49,27 @@ test.describe('format-test level (link-only)', () => {
     await expect(game.fight).toHaveAttribute('data-fight-id', 'vending-pay');
   });
 });
+
+// Round 2's level (请手动翻面): the printer, a menu with a timing check, and the boss bar above
+// the machine, which takes its name from the level title (the round 2 author's main surprise).
+test.describe('format-test level, round 2 (link-only)', () => {
+  test('plays the menu and shows the level title on the boss bar', async ({ game, page }) => {
+    await game.openPaused('level=manual-duplex&render=simple');
+    await game.installBot();
+    await expect(game.fight).toHaveAttribute('data-fight-id', 'printer-offline');
+    await game.clearFight();
+
+    await expect(game.phaseTitle).toHaveText('请手动翻面');
+    await expect(page.locator('.btn--action')).toHaveCount(3);
+    await expect(page.getByRole('button', { name: /照图标放回/ })).toContainText('技巧');
+    await page.getByRole('button', { name: /折角做记号/ }).click();
+
+    await expect(game.phaseTitle).toHaveText('卡纸：最终 Boss');
+    await expect(game.fight).toHaveAttribute('data-fight-id', 'printer-boss');
+    await expect(page.locator('.boss-bar__name')).toHaveText('请手动翻面');
+
+    // Once the fight starts it covers the window; its top bar names the opponent after the level.
+    await game.fightStart.click();
+    await expect(page.locator('.fight-hud__enemy')).toHaveText('请手动翻面');
+  });
+});

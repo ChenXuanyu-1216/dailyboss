@@ -1,5 +1,6 @@
 import { getArenaFight } from '../game/arenaFights';
-import type { ActionTarget, LevelDefinition, PhaseDefinition } from '../game/contracts';
+import type { ActionDefinition, ActionTarget, LevelDefinition, PhaseDefinition } from '../game/contracts';
+import { getPhaseIntensity } from '../game/engine';
 import { getFight } from '../game/fights';
 import { validateLevel } from '../game/validateLevel';
 import { SCENE_CATALOG } from '../scenes/catalog';
@@ -51,9 +52,22 @@ function targetsOf(phase: PhaseDefinition): string[] {
   return [...new Set(all.map(targetName))];
 }
 
+const cost = (n: number) => (n > 0 ? `，耐心 -${n}` : '');
+
+/** Where one action leads; a skill check shows both outcomes. */
+function actionLine(a: ActionDefinition): string {
+  if (!a.skill) return `  · ${a.label} → ${targetName(a.target)}${cost(a.patienceCost)}`;
+  const fail = a.skill.onFail;
+  return (
+    `  · ${a.label}（技巧 ${a.skill.type}）：成功 → ${targetName(a.target)}${cost(a.patienceCost)}` +
+    `；失败 → ${targetName(fail.target)}${cost(fail.patienceCost)}`
+  );
+}
+
 /**
- * One line per phase (cue, fight or number of actions, branches), and under each fight the text it
- * shows on screen. That text belongs to the fight, so an author sees it before writing around it.
+ * One line per phase (cue, fight or number of actions, branches). Under it: the boss bar above the
+ * machine in a critical phase (named after the level), where each action goes, and the text each
+ * fight shows on screen. That text belongs to the fight, so an author sees it before writing around it.
  */
 function summary(level: LevelDefinition): string[] {
   return level.phases.flatMap((phase) => {
@@ -61,16 +75,26 @@ function summary(level: LevelDefinition): string[] {
     const targets = targetsOf(phase);
     const branch = targets.length > 1 ? ` 分支：${targets.join('、')}` : '';
     const lines = [`- ${phase.id}（${phase.title}）cue=${phase.cue} ${what}${branch}`];
+    // The game treats a fight in a critical phase as a boss fight (GameShell's isBossFight).
+    const critical = getPhaseIntensity(level, phase.id) === 'critical';
+    if (critical) {
+      lines.push(`  Boss 血条（机器上方）：${level.title}（取自关卡的 title）`);
+    }
+    lines.push(...phase.actions.map(actionLine));
     if (phase.fight) {
       const fight = getFight(phase.fight.id) ?? getArenaFight(phase.fight.id);
       if (fight) {
+        // A boss fight never shows its progress label; only screen readers announce it.
+        const label = critical ? `${fight.copy.progress}（Boss 战里画面上看不到，只给读屏软件）` : fight.copy.progress;
         lines.push(
           `  战斗说明：${fight.copy.briefing}`,
-          `  血条：${fight.copy.progress}`,
+          `  血条：${label}`,
           `  形态：${fight.stages.map((s) => s.title).join('、')}`,
           '  （以上文字属于战斗本身，关卡 JSON 改不了）',
         );
       }
+      // A started fight covers the window, and its top bar names the opponent after the level.
+      lines.push(`  对手名（战斗画面顶部）：${level.title}（取自关卡的 title）`);
     }
     return lines;
   });
