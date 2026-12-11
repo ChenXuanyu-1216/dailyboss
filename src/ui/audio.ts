@@ -34,6 +34,11 @@ export type SoundId =
   | 'stage'
   | 'won';
 
+/** Warning sounds: the battle music dips under each one so it always cuts through. */
+export function isWarning(id: SoundId): boolean {
+  return id === 'telegraph' || id === 'toner-warn' || id === 'charge';
+}
+
 /**
  * What a fight step sounds like: derived from the state change and the step's events. Pure, so
  * the mapping is unit-tested without an AudioContext.
@@ -163,6 +168,32 @@ class Sfx {
   private humLevel = 0;
   private chargeVoice: { osc: OscillatorNode; gain: GainNode } | null = null;
   private listeners = new Set<() => void>();
+  /** Battle music is playing (src/ui/music/music.ts): the drone stays silent meanwhile. */
+  private musicPlaying = false;
+  private duckHandler: (() => void) | null = null;
+
+  /** The audio context and the master output, for the music player; null while sound is off or locked. */
+  audio(): { ctx: AudioContext; out: GainNode } | null {
+    if (!this.on || !this.ctx || !this.master) return null;
+    return { ctx: this.ctx, out: this.master };
+  }
+
+  /** Called on every warning sound, so the music can dip under it. */
+  setDuckHandler(fn: (() => void) | null): void {
+    this.duckHandler = fn;
+  }
+
+  /** While battle music plays, the drone is silent; it comes back if the music stops first. */
+  setMusicPlaying(playing: boolean): void {
+    this.musicPlaying = playing;
+    if (this.hum && this.ctx) {
+      this.hum.gain.gain.setTargetAtTime(playing ? 0.0001 : this.humGain(), this.ctx.currentTime, 0.3);
+    }
+  }
+
+  private humGain(): number {
+    return this.humLevel > 1 ? 0.05 : 0.03;
+  }
 
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
@@ -264,6 +295,7 @@ class Sfx {
 
   play(id: SoundId): void {
     if (!this.ready()) return;
+    if (isWarning(id)) this.duckHandler?.();
     switch (id) {
       case 'telegraph': // the paper feed winding up
         this.tone('square', 180, 260, 0.12, 0.035);
@@ -404,7 +436,7 @@ class Sfx {
       this.hum = { osc, gain };
     }
     this.hum.osc.frequency.setTargetAtTime(level > 1 ? 62 : 55, ctx.currentTime, 0.3);
-    this.hum.gain.gain.setTargetAtTime(level > 1 ? 0.05 : 0.03, ctx.currentTime, 0.3);
+    this.hum.gain.gain.setTargetAtTime(this.musicPlaying ? 0.0001 : this.humGain(), ctx.currentTime, 0.3);
   }
 }
 
